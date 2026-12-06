@@ -1,0 +1,131 @@
+import 'package:dental_clinic/core/constants/clinical.dart';
+import 'package:dental_clinic/core/l10n/l10n.dart';
+import 'package:dental_clinic/core/utils/dates.dart';
+import 'package:dental_clinic/data/seed/demo_seed.dart';
+import 'package:dental_clinic/domain/entities/dental_case.dart';
+import 'package:dental_clinic/domain/logic/finance.dart';
+import 'package:dental_clinic/domain/logic/stages.dart';
+import 'package:dental_clinic/domain/usecases/clinic_rules.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+
+void main() {
+  final seed = DemoSeed.build(now: DateTime(2026, 6, 15, 10));
+
+  setUpAll(() async {
+    await initializeDateFormatting('ar');
+    await initializeDateFormatting('en_GB');
+    await initializeDateFormatting('en_US');
+  });
+
+  group('finance', () {
+    test('overall totals equal the sum of session payments and shares', () {
+      final r = calcFinance(seed.cases, 'all', seed.settings);
+      final gross = seed.cases.fold(0.0, (s, c) => s + paidOf(c));
+      final mine = seed.cases.fold(0.0, (s, c) => s + paidOf(c) * shareOf(c, seed.settings) / 100);
+      expect(r.gross, closeTo(gross, .001));
+      expect(r.mine, closeTo(mine, .001));
+      expect(r.net, closeTo(r.mine - r.materials - r.lab, .001));
+      expect(r.gross, greaterThan(0));
+    });
+
+    test('case share overrides the clinic share', () {
+      final c6 = seed.caseById('c6')!;
+      expect(shareOf(c6, seed.settings), 70);
+      final c1 = seed.caseById('c1')!;
+      expect(shareOf(c1, seed.settings), seed.settings.shares[DemoSeed.clinicA]);
+    });
+
+    test('monthly periods add up to the overall total', () {
+      final months = <String>{
+        for (final c in seed.cases)
+          for (final s in c.sessions) s.date.substring(0, 7)
+      };
+      final sum = months.fold(0.0, (a, m) => a + calcFinance(seed.cases, m, seed.settings).gross);
+      expect(sum, closeTo(calcFinance(seed.cases, 'all', seed.settings).gross, .001));
+    });
+  });
+
+  group('rules', () {
+    test('a session that finishes the last step auto-completes the case', () {
+      final c1 = seed.caseById('c1')!;
+      expect(c1.isDone, isFalse);
+      final all = stepsOf(c1.type).map((s) => s.id).toList();
+      final r = ClinicRules.saveSession(
+          seed, 'c1', Session(id: 'sx', date: ymd(DateTime(2026, 6, 15)), steps: all, paid: 100));
+      expect(r.autoCompleted, isTrue);
+      expect(r.data.caseById('c1')!.isDone, isTrue);
+      expect(StageInfo.of(r.data.caseById('c1')!).finished, isTrue);
+    });
+
+    test('a session without the last step keeps the case active', () {
+      final first = stepsOf(CaseTypes.rct).first.id;
+      final r = ClinicRules.saveSession(
+          seed, 'c1', Session(id: 'sy', date: ymd(DateTime(2026, 6, 15)), steps: [first]));
+      expect(r.autoCompleted, isFalse);
+      expect(r.data.caseById('c1')!.isDone, isFalse);
+    });
+
+    test('renaming a clinic renames it on cases, patients and shares', () {
+      final i = seed.settings.clinics.indexOf(DemoSeed.clinicA);
+      final share = seed.settings.shares[DemoSeed.clinicA];
+      final d = ClinicRules.renameListItem(seed, ListKeys.clinics, i, 'عيادة جديدة');
+      expect(d.settings.clinics, contains('عيادة جديدة'));
+      expect(d.settings.clinics, isNot(contains(DemoSeed.clinicA)));
+      expect(d.cases.where((c) => c.clinic == DemoSeed.clinicA), isEmpty);
+      expect(d.cases.where((c) => c.clinic == 'عيادة جديدة'), isNotEmpty);
+      expect(d.settings.shares['عيادة جديدة'], share);
+      // untouched entities keep their identity (only real changes are persisted)
+      final untouched = seed.cases.firstWhere((c) => c.clinic == DemoSeed.clinicB);
+      expect(identical(d.caseById(untouched.id), untouched), isTrue);
+    });
+
+    test('renaming an assistant renames it in sessions', () {
+      final old = seed.settings.assistants.first;
+      final d = ClinicRules.renameListItem(seed, ListKeys.assistants, 0, 'أ. منى');
+      final all = [for (final c in d.cases) ...c.sessions];
+      expect(all.where((s) => s.assistant == old), isEmpty);
+    });
+
+    test('deleting a patient removes their cases and returns their media', () {
+      final (d, media) = ClinicRules.deletePatient(seed, 'p1');
+      expect(d.patient('p1'), isNull);
+      expect(d.cases.where((c) => c.patientId == 'p1'), isEmpty);
+      expect(media, isNotEmpty); // c2 has final photos
+    });
+
+    test('portfolio add-completed adds every done case once', () {
+      final (d, n) = ClinicRules.portfolioAddCompleted(seed);
+      final done = seed.cases.where((c) => c.isDone).length;
+      expect(d.portfolio.items.length, done);
+      expect(n, done - seed.portfolio.items.length);
+      final (_, again) = ClinicRules.portfolioAddCompleted(d);
+      expect(again, 0);
+    });
+  });
+
+  group('l10n', () {
+    test('modes', () {
+      final ar = L10n(LangMode.ar), en = L10n(LangMode.en), mix = L10n(LangMode.mix);
+      expect(ar.t('الإعدادات'), 'الإعدادات');
+      expect(en.t('الإعدادات'), isNot('الإعدادات'));
+      expect(mix.t('الإعدادات'), 'الإعدادات'); // UI stays Arabic in mix
+      expect(mix.typeLabel(CaseTypes.rct), en.typeLabel(CaseTypes.rct)); // medical terms English in mix
+      expect(ar.typeLabel(CaseTypes.rct), 'حشو عصب');
+    });
+
+    test('every feature and list title has an English label', () {
+      final en = L10n(LangMode.en);
+      final arabic = RegExp('[؀-ۿ]');
+      for (final f in kFeatures) {
+        expect(arabic.hasMatch(en.t(f.$2)), isFalse, reason: f.$2);
+      }
+      for (final f in kListTitles) {
+        expect(arabic.hasMatch(en.t(f.$2)), isFalse, reason: f.$2);
+      }
+      for (final s in kSteps.values.expand((x) => x)) {
+        expect(arabic.hasMatch(en.stepLabel(s)), isFalse, reason: s.id);
+      }
+    });
+  });
+}

@@ -1,0 +1,181 @@
+{
+ "حشو عصب": [
+  {
+   "id": "access",
+   "en": "Access Cavity",
+   "ar": "فتح العصب"
+  },
+  {
+   "id": "orifice",
+   "en": "Orifice Opener",
+   "ar": "فتح فوهات القنوات"
+  },
+  {
+   "id": "wl",
+   "en": "Working Length",
+   "ar": "قياس طول القنوات"
+  },
+  {
+   "id": "mech1",
+   "en": "Mechanical 1",
+   "ar": "التحضير الميكانيكي 1"
+  },
+  {
+   "id": "mech2",
+   "en": "Mechanical 2",
+   "ar": "التحضير الميكانيكي 2",
+   "opt": true
+  },
+  {
+   "id": "mech3",
+   "en": "Mechanical 3",
+   "ar": "التحضير الميكانيكي 3",
+   "opt": true
+  },
+  {
+   "id": "obt",
+   "en": "Obturation",
+   "ar": "حشو القنوات"
+  },
+  {
+   "id": "comp",
+   "en": "Composite Restoration",
+   "ar": "الحشو التجميلي"
+  }
+ ],
+ "حشو عادي": [
+  {
+   "id": "anes",
+   "en": "Anesthesia",
+   "ar": "التخدير"
+  },
+  {
+   "id": "caries",
+   "en": "Caries Removal",
+   "ar": "إزالة التسوس"
+  },
+  {
+   "id": "liner",
+   "en": "Liner / Base",
+   "ar": "بطانة"
+  },
+  {
+   "id": "fill",
+   "en": "Restoration",
+   "ar": "الحشو"
+  },
+  {
+   "id": "finish",
+   "en": "Finishing & Polishing",
+   "ar": "تشطيب وتلميع"
+  }
+ ],
+ "خلع": [
+  {
+   "id": "anes",
+   "en": "Anesthesia",
+   "ar": "التخدير"
+  },
+  {
+   "id": "lux",
+   "en": "Luxation",
+   "ar": "تحريك السن"
+  },
+  {
+   "id": "ext",
+   "en": "Extraction",
+   "ar": "الخلع"
+  },
+  {
+   "id": "curet",
+   "en": "Socket Curettage",
+   "ar": "تنظيف السنخ"
+  },
+  {
+   "id": "suture",
+   "en": "Suturing",
+   "ar": "خياطة وإيقاف النزيف"
+  },
+  {
+   "id": "post",
+   "en": "Post-op Instructions",
+   "ar": "تعليمات ما بعد الخلع"
+  }
+ ],
+ "تركيبات ثابتة": [
+  {
+   "id": "prep",
+   "en": "Tooth Preparation",
+   "ar": "تحضير السن"
+  },
+  {
+   "id": "imp",
+   "en": "Impression",
+   "ar": "أخذ المقاس"
+  },
+  {
+   "id": "temp",
+   "en": "Temporary Crown",
+   "ar": "تركيبة مؤقتة"
+  },
+  {
+   "id": "try",
+   "en": "Try-in",
+   "ar": "تجربة التركيبة"
+  },
+  {
+   "id": "cem",
+   "en": "Cementation",
+   "ar": "التثبيت النهائي"
+  }
+ ],
+ "تركيبات متحركة": [
+  {
+   "id": "imp1",
+   "en": "Primary Impression",
+   "ar": "مقاس أولي"
+  },
+  {
+   "id": "imp2",
+   "en": "Final Impression",
+   "ar": "مقاس نهائي"
+  },
+  {
+   "id": "bite",
+   "en": "Bite Registration",
+   "ar": "تسجيل العضة"
+  },
+  {
+   "id": "try",
+   "en": "Try-in",
+   "ar": "التجربة"
+  },
+  {
+   "id": "ins",
+   "en": "Insertion",
+   "ar": "التسليم"
+  },
+  {
+   "id": "adj",
+   "en": "Adjustment",
+   "ar": "ضبط ومتابعة"
+  }
+ ],
+ "تنظيف وجير": [
+  {
+   "id": "scal",
+   "en": "Scaling",
+   "ar": "تنظيف الجير"
+  },
+  {
+   "id": "pol",
+   "en": "Polishing",
+   "ar": "تلميع"
+  },
+  {
+   "id": "ins",
+   "en": "Instructions",
+   "ar": "تعليمات"
+  }
+ ]
+}
