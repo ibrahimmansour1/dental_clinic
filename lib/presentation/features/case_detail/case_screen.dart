@@ -115,7 +115,11 @@ class _Hero extends ConsumerWidget {
           ]),
         ),
         Seg<String>(
-          options: [(CaseStatus.active, l.t('جارية')), (CaseStatus.done, l.t('منتهية'))],
+          options: [
+            if (c.isPlanned) (CaseStatus.planned, l.t('في الخطة')),
+            (CaseStatus.active, l.t('جارية')),
+            (CaseStatus.done, l.t('منتهية')),
+          ],
           value: c.status,
           onChanged: (v) async {
             final st = await ref.read(clinicProvider.notifier).setCaseStatus(c.id, v);

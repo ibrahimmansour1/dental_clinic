@@ -289,6 +289,24 @@ void main() {
     expect(find.textContaining(t('الجلسة')), findsWidgets);
   });
 
+  testWidgets('05c treatment plan: add planned work, then start it', (tt) async {
+    await launch(tt);
+    await tapTab(tt, 'المرضى');
+    await tap(tt, 'سارة محمود');
+    await tap(tt, t('+ إجراء جديد'));
+    await tap(tt, l.typeLabel(CaseTypes.scaling));
+    await typeIn(tt, 'الاتفاق الكلي (ج.م)', '800');
+    await tap(tt, t('أضفه للخطة فقط (لسه ما بدأتش)'));
+    await tap(tt, t('إضافة للخطة'), ms: 1500);
+    see(t('خطة العلاج'), why: 'plan card on the patient');
+    expect(find.textContaining('800'), findsWidgets);
+    await tap(tt, t('ابدأ'), ms: 1500);
+    see(t('حفظ الجلسة'), why: 'starting a planned item opens the visit sheet');
+    await tap(tt, t('حفظ الجلسة'), ms: 1200);
+    await back(tt);
+    expect(find.text(t('خطة العلاج')), findsNothing, reason: 'started work leaves the plan');
+  });
+
   testWidgets('06 today: reschedule an appointment', (tt) async {
     await launch(tt);
     await tapFinder(tt, find.text(t('تغيير الميعاد')));

@@ -45,7 +45,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         if (s.date.startsWith(ymNow)) monthPaid += s.paid;
       }
     }
-    final active = d.cases.where((x) => !x.isDone).length;
+    final active = d.cases.where((x) => !x.isDone && !x.isPlanned).length;
     final sd = parseLocal(sel)!;
     final dl = l.dayLabel(sd, dayDiff(sd));
     final dayItems = items.where((it) => ymd(it.at) == sel).toList();

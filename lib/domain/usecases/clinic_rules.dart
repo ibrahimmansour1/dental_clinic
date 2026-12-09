@@ -63,7 +63,7 @@ abstract final class ClinicRules {
     } else {
       sessions[i] = s;
     }
-    var nc = c.copyWith(sessions: sessions);
+    var nc = c.copyWith(sessions: sessions, status: c.isPlanned ? CaseStatus.active : c.status);
     var next = putCase(d, nc);
     final si = StageInfo.of(nc);
     if (si.n > 0 && !nc.isDone && si.done.containsKey(si.steps.last.id)) {
@@ -88,6 +88,7 @@ abstract final class ClinicRules {
     required String clinic,
     required String notes,
     required int now,
+    bool planned = false,
   }) {
     var t = type;
     var settings = d.settings;
@@ -122,6 +123,7 @@ abstract final class ClinicRules {
       createdAt: now,
       notes: notes,
       canals: canals,
+      status: planned ? CaseStatus.planned : CaseStatus.active,
     );
     return (putCase(next, c), c);
   }

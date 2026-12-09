@@ -223,6 +223,7 @@ class DentalCase {
   });
 
   bool get isDone => status == CaseStatus.done;
+  bool get isPlanned => status == CaseStatus.planned;
 
   DentalCase copyWith({
     String? type,
@@ -294,7 +295,11 @@ class DentalCase {
         teeth: toStrList(j['teeth']),
         total: toDouble(j['total']),
         clinic: toStr(j['clinic']),
-        status: toStr(j['status']) == CaseStatus.done ? CaseStatus.done : CaseStatus.active,
+        status: switch (toStr(j['status'])) {
+          CaseStatus.done => CaseStatus.done,
+          CaseStatus.planned => CaseStatus.planned,
+          _ => CaseStatus.active,
+        },
         createdAt: toInt(j['createdAt']),
         notes: toStr(j['notes']),
         canals: ((j['canals'] as Map?) ?? {}).map((k, v) => MapEntry('$k', toList(v, Canal.fromJson))),

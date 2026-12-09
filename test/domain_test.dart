@@ -66,6 +66,20 @@ void main() {
       expect(r.data.caseById('c1')!.isDone, isFalse);
     });
 
+    test('a planned case owes nothing until its first visit, which starts it', () {
+      final pid = seed.patients.first.id;
+      final (d1, c) = ClinicRules.createCase(seed,
+          id: 'plan1', patientId: pid, type: CaseTypes.scaling, teeth: const [], total: 800, clinic: '', notes: '', now: 1, planned: true);
+      expect(c.isPlanned, isTrue);
+      expect(remainingOf(c), 0);
+      final first = stepsOf(CaseTypes.scaling).first.id;
+      final r = ClinicRules.saveSession(d1, 'plan1', Session(id: 'p1s', date: ymd(DateTime(2026, 6, 15)), steps: [first], paid: 300));
+      final started = r.data.caseById('plan1')!;
+      expect(started.isPlanned, isFalse);
+      expect(started.status, CaseStatus.active);
+      expect(remainingOf(started), 500);
+    });
+
     test('renaming a clinic renames it on cases, patients and shares', () {
       final i = seed.settings.clinics.indexOf(DemoSeed.clinicA);
       final share = seed.settings.shares[DemoSeed.clinicA];

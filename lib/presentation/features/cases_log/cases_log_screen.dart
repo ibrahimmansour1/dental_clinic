@@ -25,7 +25,7 @@ class _CasesLogScreenState extends ConsumerState<CasesLogScreen> {
     final d = ref.watch(dataProvider);
     final q = _q.trim();
     final list = d.cases.where((x) {
-      if (_f == 'active' && x.isDone) return false;
+      if (_f == 'active' && (x.isDone || x.isPlanned)) return false;
       if (_f == 'done' && !x.isDone) return false;
       if (_f == 'due' && remainingOf(x) <= 0) return false;
       if (q.isNotEmpty) {

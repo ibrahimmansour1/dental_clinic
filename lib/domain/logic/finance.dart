@@ -6,6 +6,7 @@ import '../entities/dental_case.dart';
 /// Money and statistics rules (SPEC §5), cash basis: a month = month of the event's own date.
 double paidOf(DentalCase c) => c.sessions.fold(0.0, (s, x) => s + x.paid);
 double remainingOf(DentalCase c) {
+  if (c.isPlanned) return 0; // not started: nothing is owed yet
   final r = c.total - paidOf(c);
   return r > 0 ? r : 0;
 }

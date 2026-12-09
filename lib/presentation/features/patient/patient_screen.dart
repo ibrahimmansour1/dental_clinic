@@ -57,6 +57,8 @@ class _PatientScreenState extends ConsumerState<PatientScreen> {
       _tab = 'cases';
       _mset.clear();
     });
+    // planned work stays on the patient (the plan card shows it); started work opens the case
+    if (ref.read(dataProvider).caseById(id)?.isPlanned ?? false) return;
     openCase(context, id, patientId: widget.patientId);
   }
 
@@ -342,7 +344,10 @@ class _PatientScreenState extends ConsumerState<PatientScreen> {
 
   List<Widget> _casesTab(Patient p) {
     final l = ref.watch(l10nProvider);
-    final cs = ref.watch(dataProvider).casesOf(p.id);
+    final all = ref.watch(dataProvider).casesOf(p.id);
+    final plan = all.where((x) => x.isPlanned).toList();
+    final cs = all.where((x) => !x.isPlanned).toList();
+    final c = context.c;
     final tot = cs.fold(0.0, (s, x) => s + x.total);
     final paid = cs.fold(0.0, (s, x) => s + paidOf(x));
     final rem = cs.fold(0.0, (s, x) => s + remainingOf(x));
@@ -352,6 +357,27 @@ class _PatientScreenState extends ConsumerState<PatientScreen> {
         TileData(l.t('المدفوع'), l.money(paid), kind: TileKind.good),
         TileData(l.t('المتبقي'), l.money(rem), kind: TileKind.rem),
       ]),
+      if (plan.isNotEmpty)
+        AppCard(
+          title: l.t('خطة العلاج'),
+          action: Pill('${l.t('إجمالي الخطة')}: ${l.money(plan.fold(0.0, (s, x) => s + x.total))}'),
+          children: [
+            for (final x in plan)
+              Row(children: [
+                Expanded(
+                  child: Col(gap: 2, children: [
+                    Text(l.typeLabel(x.type), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                    Text([if (x.teeth.isNotEmpty) l.teethText(x.teeth), l.money(x.total)].join(' · '),
+                        style: TextStyle(fontSize: 13, color: c.muted)),
+                  ]),
+                ),
+                Btn(l.t('ابدأ'),
+                    small: true,
+                    kind: BtnKind.primary,
+                    onTap: () => openCase(context, x.id, patientId: p.id, startVisit: true)),
+              ]),
+          ],
+        ),
       SecHeader(
           title: l.t('الحالات والإجراءات'),
           action: Btn(l.t('+ إجراء جديد'), small: true, kind: BtnKind.primary, onTap: () => _newCase())),

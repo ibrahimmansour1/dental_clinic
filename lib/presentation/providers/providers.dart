@@ -239,8 +239,10 @@ class ClinicController extends AsyncNotifier<ClinicData> {
     required double total,
     required String clinic,
     required String notes,
+    bool planned = false,
   }) async {
     final (next, c) = ClinicRules.createCase(data,
+        planned: planned,
         id: newId(),
         patientId: patientId,
         type: type,
@@ -451,7 +453,8 @@ class SyncController extends Notifier<SyncState> {
       // keep the outbox; next trigger retries
     } finally {
       final p = await repo.pending();
-      state = state.copyWith(syncing: false, pendingData: p.data, pendingMedia: p.media);
+      // the screen may be gone by now (app closing): do not touch a disposed provider
+      if (ref.mounted) state = state.copyWith(syncing: false, pendingData: p.data, pendingMedia: p.media);
     }
   }
 

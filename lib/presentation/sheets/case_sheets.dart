@@ -159,6 +159,7 @@ class _NewCaseSheetState extends ConsumerState<_NewCaseSheet> {
   late final List<String> _sel = [...widget.preselected];
   late String _type;
   late String _clinic;
+  bool _planned = false;
   final _other = TextEditingController(), _total = TextEditingController(), _notes = TextEditingController();
 
   @override
@@ -191,6 +192,7 @@ class _NewCaseSheetState extends ConsumerState<_NewCaseSheet> {
           total: parseNum(_total.text) ?? 0,
           clinic: _clinic,
           notes: _notes.text.trim(),
+          planned: _planned,
         );
     if (mounted) Navigator.pop(context, c.id);
   }
@@ -230,8 +232,11 @@ class _NewCaseSheetState extends ConsumerState<_NewCaseSheet> {
       ]),
       Field(l.t('ملاحظات عن السن (اختياري)'),
           child: AppInput(controller: _notes, maxLines: null, minLines: 3, hint: l.t('أي بيانات أو ملاحظات...'))),
+      ChipWrap(children: [
+        AppChip(l.t('أضفه للخطة فقط (لسه ما بدأتش)'), on: _planned, onTap: () => setState(() => _planned = !_planned)),
+      ]),
       ActionsRow(children: [
-        Btn(l.t('إنشاء الحالة'), kind: BtnKind.primary, onTap: _create),
+        Btn(l.t(_planned ? 'إضافة للخطة' : 'إنشاء الحالة'), kind: BtnKind.primary, onTap: _create),
         Btn(l.t('إلغاء'), onTap: () => Navigator.pop(context)),
       ]),
     ]);

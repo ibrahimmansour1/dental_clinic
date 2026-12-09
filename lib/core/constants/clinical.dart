@@ -36,6 +36,7 @@ abstract final class CaseTypes {
 }
 
 abstract final class CaseStatus {
+  static const planned = 'planned'; // in the treatment plan, not started yet
   static const active = 'active';
   static const done = 'done';
 }
