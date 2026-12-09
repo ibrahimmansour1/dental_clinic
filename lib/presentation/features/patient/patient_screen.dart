@@ -86,11 +86,11 @@ class _PatientScreenState extends ConsumerState<PatientScreen> {
     final p = d.patient(widget.patientId);
     if (p == null) return AppPage(title: l.t('المرضى'), children: [EmptyBox(l.t('المريض مش موجود.'))]);
     final cs = d.casesOf(p.id);
-    final tab = _tab ?? (cs.isNotEmpty ? 'cases' : 'file');
+    final tab = _tab ?? 'dx';
     return AppPage(title: p.name, children: [
       _header(p),
       Seg3<String>(
-        options: [('file', l.t('الملف')), ('dx', l.t('التشخيص')), ('cases', l.casesTab(cs.length))],
+        options: [('dx', l.t('التشخيص')), ('cases', l.casesTab(cs.length)), ('file', l.t('الملف'))],
         value: tab,
         onChanged: (v) => setState(() => _tab = v),
       ),
@@ -240,24 +240,8 @@ class _PatientScreenState extends ConsumerState<PatientScreen> {
     final d = ref.watch(dataProvider);
     final fd = p.firstDx;
     final ctl = ref.read(clinicProvider.notifier);
+    final open = d.casesOf(p.id).where((x) => !x.isDone && !x.isPlanned).toList();
     return [
-      if (d.feature('firstdx'))
-        AppCard(
-          title: l.t('أول تشخيص (أول مرة دخل العيادة)'),
-          action: Btn(l.t(fd.text.isNotEmpty ? 'تعديل' : '+ إضافة'), small: true, onTap: () => showFirstDxSheet(context, p.id)),
-          children: [
-            if (fd.text.isEmpty)
-              Hint(l.t('لسه ما اتسجلش أول تشخيص.'))
-            else ...[
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: context.c.surface2, borderRadius: BorderRadius.circular(12)),
-                child: Text(fd.text, style: const TextStyle(fontSize: 14.5)),
-              ),
-              if (parseLocal(fd.date) != null) Hint(l.onDate(l.dShort(parseLocal(fd.date)!))),
-            ],
-          ],
-        ),
       AppCard(title: l.t('خريطة الأسنان'), children: [
         Row(children: [
           Expanded(child: Hint(l.t('اضغط على أي سن لتسجيل حالته وتشخيصه'))),
@@ -281,6 +265,32 @@ class _PatientScreenState extends ConsumerState<PatientScreen> {
         if (_msel) _multiPanel(p),
         const ChartLegend(),
       ]),
+      if (open.isNotEmpty)
+        AppCard(title: l.t('شغل شغّال'), children: [
+          for (final x in open) CaseCard(x),
+          for (final x in open)
+            Btn('${l.t('ابدأ الزيارة')} · ${l.typeLabel(x.type)}',
+                kind: BtnKind.primary,
+                icon: const Icon(Icons.play_arrow_rounded),
+                onTap: () => openCase(context, x.id, patientId: p.id, startVisit: true)),
+        ]),
+      if (d.feature('firstdx'))
+        AppCard(
+          title: l.t('أول تشخيص (أول مرة دخل العيادة)'),
+          action: Btn(l.t(fd.text.isNotEmpty ? 'تعديل' : '+ إضافة'), small: true, onTap: () => showFirstDxSheet(context, p.id)),
+          children: [
+            if (fd.text.isEmpty)
+              Hint(l.t('لسه ما اتسجلش أول تشخيص.'))
+            else ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: context.c.surface2, borderRadius: BorderRadius.circular(12)),
+                child: Text(fd.text, style: const TextStyle(fontSize: 14.5)),
+              ),
+              if (parseLocal(fd.date) != null) Hint(l.onDate(l.dShort(parseLocal(fd.date)!))),
+            ],
+          ],
+        ),
     ];
   }
 

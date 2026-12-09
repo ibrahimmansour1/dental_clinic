@@ -195,6 +195,7 @@ void main() {
     await launch(tt);
     await tapTab(tt, 'المرضى');
     await tap(tt, 'أحمد سمير');
+    await tapFinder(tt, find.textContaining('الحالات ('));
     await tap(tt, t('+ إجراء جديد'));
     await tap(tt, l.typeLabel(CaseTypes.scaling));
     await typeIn(tt, 'الاتفاق الكلي (ج.م)', '500');
@@ -293,6 +294,7 @@ void main() {
     await launch(tt);
     await tapTab(tt, 'المرضى');
     await tap(tt, 'سارة محمود');
+    await tapFinder(tt, find.textContaining('الحالات ('));
     await tap(tt, t('+ إجراء جديد'));
     await tap(tt, l.typeLabel(CaseTypes.scaling));
     await typeIn(tt, 'الاتفاق الكلي (ج.م)', '800');

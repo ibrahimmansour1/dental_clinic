@@ -472,6 +472,7 @@ const Map<String, String> uiEn = {
   'تغيير الميعاد': 'Reschedule',
   'ابدأ الزيارة': 'Start visit',
   'خطة العلاج': 'Treatment plan',
+  'شغل شغّال': 'Work in progress',
   'في الخطة': 'Planned',
   'ابدأ': 'Start',
   'إجمالي الخطة': 'Plan total',
