@@ -203,7 +203,7 @@ void main() {
 
     // session with payment
     await tap(tt, t('+ جلسة'));
-    await tap(tt, l.stepLabel(stepsOf(CaseTypes.scaling).first));
+    // the first required step is pre-selected (no tap needed); fill in time and payment
     await typeIn(tt, 'الوقت المستغرق (دقيقة)', '30');
     await typeIn(tt, 'المبلغ المدفوع (ج.م)', '200');
     await tap(tt, t('حفظ الجلسة'), ms: 1200);
@@ -277,6 +277,16 @@ void main() {
     await enterAt(tt, find.byType(TextField), 'لا يوجد أحد');
     await settle(tt, 600);
     see(t('مفيش حالات بالفلتر ده.'));
+  });
+
+  testWidgets('05b today: start visit opens the visit sheet', (tt) async {
+    await launch(tt);
+    await tapFinder(tt, find.text(t('ابدأ الزيارة')));
+    see(t('ملاحظات الجلسة'));
+    see(t('حفظ الجلسة'), why: 'visit sheet is open straight from Today');
+    // the next required step is pre-selected: saving with no extra taps must record a session
+    await tap(tt, t('حفظ الجلسة'), ms: 1200);
+    expect(find.textContaining(t('الجلسة')), findsWidgets);
   });
 
   testWidgets('06 today: reschedule an appointment', (tt) async {

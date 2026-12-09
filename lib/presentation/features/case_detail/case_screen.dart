@@ -18,9 +18,33 @@ import '../../widgets/photos.dart';
 import '../../widgets/ui.dart';
 import '../report/report_screen.dart';
 
+/// Runs [run] once, right after the first frame (used to open the visit sheet on arrival).
+class _OnOpen extends StatefulWidget {
+  const _OnOpen(this.run);
+  final VoidCallback run;
+  @override
+  State<_OnOpen> createState() => _OnOpenState();
+}
+
+class _OnOpenState extends State<_OnOpen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.run();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
 class CaseScreen extends ConsumerWidget {
-  const CaseScreen({super.key, required this.caseId});
+  const CaseScreen({super.key, required this.caseId, this.startVisit = false});
   final String caseId;
+
+  /// Opened from "Start visit": the session sheet pops up straight away.
+  final bool startVisit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -30,6 +54,7 @@ class CaseScreen extends ConsumerWidget {
     if (c == null) return AppPage(title: l.t('الحالات'), children: [EmptyBox(l.t('الحالة مش موجودة.'))]);
     final si = StageInfo.of(c);
     return AppPage(title: l.typeLabel(c.type), children: [
+      if (startVisit) _OnOpen(() => showSessionSheet(context, c.id)),
       _Hero(c, si),
       if (si.n > 0)
         AppCard(title: l.t('مراحل الحالة'), children: [

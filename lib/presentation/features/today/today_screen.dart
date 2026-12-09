@@ -218,6 +218,13 @@ class _ApptCard extends ConsumerWidget {
           ),
         ),
         Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          child: Btn(l.t('ابدأ الزيارة'),
+              kind: BtnKind.primary,
+              icon: const Icon(Icons.play_arrow_rounded),
+              onTap: () => openCase(context, it.c.id, patientId: it.c.patientId, startVisit: true)),
+        ),
+        Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(children: [
             Expanded(

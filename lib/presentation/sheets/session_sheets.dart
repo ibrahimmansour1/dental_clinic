@@ -30,7 +30,8 @@ class _SessionSheetState extends ConsumerState<_SessionSheet> {
   late final DentalCase _c = ref.read(dataProvider).caseById(widget.caseId)!;
   late final Session? _s = widget.sessionId == null ? null : _c.sessions.where((x) => x.id == widget.sessionId).firstOrNull;
   late String _date = _s?.date ?? ymd(DateTime.now());
-  late final Set<String> _steps = {...?_s?.steps};
+  // New visit: pre-select the next required step so the common case is one tap on Save.
+  late final Set<String> _steps = {...?_s?.steps, if (_s == null) ..._nextStep()};
   late final _notes = TextEditingController(text: _s?.notes ?? '');
   late final _mins = TextEditingController(text: (_s?.minutes ?? 0) > 0 ? '${_s!.minutes}' : '');
   late final _paid = TextEditingController(text: (_s?.paid ?? 0) > 0 ? _fmt(_s!.paid) : '');
@@ -39,6 +40,21 @@ class _SessionSheetState extends ConsumerState<_SessionSheet> {
   final _matFocus = FocusNode();
   late String _asst;
   late String _next = _s?.next ?? '';
+
+  double _remainingExcludingThis() {
+    final others = _c.sessions.where((x) => x.id != _s?.id).fold(0.0, (a, x) => a + x.paid);
+    final r = _c.total - others;
+    return r > 0 ? r : 0;
+  }
+
+  Set<String> _nextStep() {
+    if (_c.isDone) return {};
+    final done = doneMap(_c);
+    for (final x in stepsOf(_c.type)) {
+      if (!x.optional && !done.containsKey(x.id)) return {x.id};
+    }
+    return {};
+  }
 
   static String _fmt(double v) => v == v.roundToDouble() ? '${v.toInt()}' : '$v';
 
@@ -136,6 +152,11 @@ class _SessionSheetState extends ConsumerState<_SessionSheet> {
         ],
         Expanded(child: Field(l.t('المبلغ المدفوع (ج.م)'), child: AppInput(controller: _paid, number: true, decimal: true, hint: '0'))),
       ]),
+      if (_remainingExcludingThis() > 0)
+        ChipWrap(children: [
+          AppChip('${l.t('دفع المتبقي')} · ${l.money(_remainingExcludingThis())}',
+              mini: true, onTap: () => setState(() => _paid.text = _fmt(_remainingExcludingThis()))),
+        ]),
       if (showMins)
         ChipWrap(children: [
           for (final m in d.list(ListKeys.mins)) AppChip(l.minsChip(m), mini: true, onTap: () => setState(() => _mins.text = m)),

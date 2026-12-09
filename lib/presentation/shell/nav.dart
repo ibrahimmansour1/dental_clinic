@@ -16,13 +16,13 @@ void openPatient(BuildContext context, String patientId, {String? initialTab}) =
     pushPage(context, PatientScreen(patientId: patientId, initialTab: initialTab), name: patientRouteName(patientId));
 
 /// Opens a case with its patient underneath (back from the case shows the patient file).
-Future<void> openCase(BuildContext context, String caseId, {required String patientId}) async {
+Future<void> openCase(BuildContext context, String caseId, {required String patientId, bool startVisit = false}) async {
   final nav = Navigator.of(context);
   final here = ModalRoute.of(context)?.settings.name;
   if (here != patientRouteName(patientId)) {
     nav.push(pageRoute(PatientScreen(patientId: patientId, initialTab: 'cases'), name: patientRouteName(patientId)));
   }
-  await nav.push(pageRoute(CaseScreen(caseId: caseId), name: 'case:$caseId', arguments: patientId));
+  await nav.push(pageRoute(CaseScreen(caseId: caseId, startVisit: startVisit), name: 'case:$caseId', arguments: patientId));
 }
 
 /// From a case: go back to its patient if that is the previous page, otherwise open it.

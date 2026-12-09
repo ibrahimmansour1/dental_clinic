@@ -470,6 +470,8 @@ const Map<String, String> uiEn = {
   // merged from prototype
   'حسابات كل عيادة': 'Clinic accounts',
   'تغيير الميعاد': 'Reschedule',
+  'ابدأ الزيارة': 'Start visit',
+  'دفع المتبقي': 'Pay remaining',
   'اتصال': 'Call',
   'واتساب': 'WhatsApp',
   'الميعاد الحالي': 'Current appointment',
