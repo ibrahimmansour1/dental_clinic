@@ -4,7 +4,9 @@ import 'package:dental_clinic/core/utils/dates.dart';
 import 'package:dental_clinic/data/seed/demo_seed.dart';
 import 'package:dental_clinic/domain/entities/dental_case.dart';
 import 'package:dental_clinic/domain/logic/appointments.dart';
+import 'package:dental_clinic/domain/entities/patient.dart';
 import 'package:dental_clinic/domain/logic/finance.dart';
+import 'package:dental_clinic/domain/logic/medical_alerts.dart';
 import 'package:dental_clinic/domain/logic/stages.dart';
 import 'package:dental_clinic/domain/usecases/clinic_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -95,6 +97,33 @@ void main() {
         ap('d', DateTime(2026, 6, 15, 16)), // -> upcoming
       ];
       expect(appointmentStates(list, now: base), [ApptState.late, ApptState.done, ApptState.next, ApptState.upcoming]);
+    });
+
+    test('medical alerts: allergy always, blood thinners only before surgery', () {
+      final p = seed.patients.first.copyWith(conditions: const [
+        MedicalCondition(key: 'حساسية أدوية', note: 'بنسلين'),
+        MedicalCondition(key: 'سيولة الدم'),
+        MedicalCondition(key: 'سكر'),
+      ]);
+      expect(medicalAlerts(p).map((a) => a.condition), ['حساسية أدوية']);
+      expect(medicalAlerts(p, caseType: CaseTypes.filling).map((a) => a.condition), ['حساسية أدوية']);
+      expect(medicalAlerts(p, caseType: CaseTypes.extraction).map((a) => a.condition), ['حساسية أدوية', 'سيولة الدم', 'سكر']);
+      expect(medicalAlerts(p, caseType: CaseTypes.filling, steps: ['anes']).map((a) => a.condition), ['حساسية أدوية', 'سكر']);
+      expect(medicalAlerts(p).first.note, 'بنسلين');
+    });
+
+    test('age comes from the birth date and respects the birthday; details survive JSON', () {
+      final now = DateTime(2026, 12, 10);
+      expect(ageFromBirth('1990-12-10', now), 36); // birthday today
+      expect(ageFromBirth('1990-12-11', now), 35); // birthday tomorrow
+      expect(ageFromBirth('', now), isNull);
+      expect(ageFromBirth('2030-01-01', now), isNull); // future
+      final p = seed.patients.first.copyWith(birth: '2018-03-05', guardian: 'أم أحمد', guardianPhone: '0100', address: 'المعادي', referral: 'فيسبوك');
+      final back = Patient.fromJson(p.toJson());
+      expect(back.birth, '2018-03-05');
+      expect(back.guardian, 'أم أحمد');
+      expect(back.referral, 'فيسبوك');
+      expect(back.age, ageFromBirth('2018-03-05', DateTime.now()));
     });
 
     test('renaming a clinic renames it on cases, patients and shares', () {

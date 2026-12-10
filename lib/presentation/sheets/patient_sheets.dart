@@ -47,7 +47,9 @@ class _PatientFormState extends ConsumerState<_PatientForm> {
   Patient? _p;
   final _name = TextEditingController(), _age = TextEditingController(), _phone = TextEditingController();
   final _nid = TextEditingController(), _dx = TextEditingController();
-  String _gender = Gender.male, _clinic = '', _dent = 'adult';
+  final _addr = TextEditingController(), _guardian = TextEditingController(), _gphone = TextEditingController();
+  final _referral = TextEditingController();
+  String _gender = Gender.male, _clinic = '', _dent = 'adult', _birth = '';
 
   @override
   void initState() {
@@ -63,6 +65,11 @@ class _PatientFormState extends ConsumerState<_PatientForm> {
       _gender = p.gender;
       _clinic = p.clinic;
       _dent = p.dentition;
+      _birth = p.birth;
+      _addr.text = p.address;
+      _guardian.text = p.guardian;
+      _gphone.text = p.guardianPhone;
+      _referral.text = p.referral;
     } else {
       _clinic = widget.defaultClinic ?? (d.settings.clinics.isNotEmpty ? d.settings.clinics.first : '');
     }
@@ -70,7 +77,7 @@ class _PatientFormState extends ConsumerState<_PatientForm> {
 
   @override
   void dispose() {
-    for (final c in [_name, _age, _phone, _nid, _dx]) {
+    for (final c in [_name, _age, _phone, _nid, _dx, _addr, _guardian, _gphone, _referral]) {
       c.dispose();
     }
     super.dispose();
@@ -86,7 +93,18 @@ class _PatientFormState extends ConsumerState<_PatientForm> {
     final p = _p;
     if (p != null) {
       await ctl.savePatient(p.copyWith(
-          name: name, age: age, gender: _gender, phone: _phone.text.trim(), nationalId: _nid.text.trim(), clinic: _clinic, dentition: _dent));
+          name: name,
+          age: age,
+          gender: _gender,
+          phone: _phone.text.trim(),
+          nationalId: _nid.text.trim(),
+          clinic: _clinic,
+          dentition: _dent,
+          birth: _birth,
+          address: _addr.text.trim(),
+          guardian: _guardian.text.trim(),
+          guardianPhone: _gphone.text.trim(),
+          referral: _referral.text.trim()));
       if (mounted) Navigator.pop(context);
     } else {
       final dx = _dx.text.trim();
@@ -99,6 +117,11 @@ class _PatientFormState extends ConsumerState<_PatientForm> {
         nationalId: _nid.text.trim(),
         clinic: _clinic,
         dentition: _dent,
+        birth: _birth,
+        address: _addr.text.trim(),
+        guardian: _guardian.text.trim(),
+        guardianPhone: _gphone.text.trim(),
+        referral: _referral.text.trim(),
         createdAt: DateTime.now().millisecondsSinceEpoch,
         firstDx: FirstDx(text: dx, date: dx.isEmpty ? '' : ymd(DateTime.now())),
       );
@@ -122,13 +145,28 @@ class _PatientFormState extends ConsumerState<_PatientForm> {
                 number: true,
                 onChanged: (v) {
                   final a = int.tryParse(v);
-                  if (_p == null && a != null) setState(() => _dent = a <= 11 ? 'child' : 'adult');
+                  setState(() {
+                    if (_p == null && a != null) _dent = a <= 11 ? 'child' : 'adult';
+                  });
                 },
               )),
         ),
         const SizedBox(width: 10),
         Expanded(child: Field(l.t('رقم التليفون'), child: AppInput(controller: _phone, phone: true, ltr: true))),
       ]),
+      Field(l.t('تاريخ الميلاد (اختياري)'),
+          child: DateField(
+            value: _birth,
+            birth: true,
+            onChanged: (v) => setState(() {
+              _birth = v;
+              final a = ageFromBirth(v, DateTime.now());
+              if (a != null) {
+                _age.text = '$a';
+                if (_p == null) _dent = a <= 11 ? 'child' : 'adult';
+              }
+            }),
+          )),
       Field(l.t('النوع'),
           child: ChipWrap(children: [
             for (final g in [Gender.male, Gender.female])
@@ -137,6 +175,19 @@ class _PatientFormState extends ConsumerState<_PatientForm> {
       Field(l.t('الرقم القومي (اختياري)'), child: AppInput(controller: _nid, number: true, ltr: true, maxLength: 14)),
       Field(l.t('العيادة'),
           child: AppDropdown(items: d.settings.clinics, value: _clinic, blank: '—', onChanged: (v) => setState(() => _clinic = v))),
+      Field(l.t('العنوان (اختياري)'), child: AppInput(controller: _addr)),
+      if (_dent == 'child' || (int.tryParse(_age.text.trim()) ?? 99) < 18) ...[
+        Field(l.t('ولي الأمر'), child: AppInput(controller: _guardian)),
+        Field(l.t('تليفون ولي الأمر'), child: AppInput(controller: _gphone, phone: true, ltr: true)),
+      ],
+      Field(l.t('عرف العيادة منين؟ (اختياري)'),
+          child: Col(gap: 8, children: [
+            AppInput(controller: _referral),
+            ChipWrap(children: [
+              for (final r in const ['صديق / قريب', 'فيسبوك', 'إنستجرام', 'جوجل', 'دكتور تاني'])
+                AppChip(l.t(r), mini: true, onTap: () => setState(() => _referral.text = l.t(r))),
+            ]),
+          ])),
       Field(l.t('الأسنان'),
           child: ChipWrap(children: [
             AppChip(l.t('بالغ'), on: _dent == 'adult', onTap: () => setState(() => _dent = 'adult')),

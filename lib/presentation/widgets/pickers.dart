@@ -5,12 +5,12 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/dates.dart';
 import '../providers/providers.dart';
 
-Future<DateTime?> pickDate(BuildContext context, DateTime initial) => showDatePicker(
+Future<DateTime?> pickDate(BuildContext context, DateTime initial, {bool birth = false}) => showDatePicker(
       context: context,
       useRootNavigator: true,
       initialDate: initial,
-      firstDate: DateTime(1990),
-      lastDate: DateTime(2100),
+      firstDate: birth ? DateTime(1900) : DateTime(1990),
+      lastDate: birth ? DateTime.now() : DateTime(2100),
     );
 
 Future<DateTime?> pickDateTime(BuildContext context, DateTime initial) async {
@@ -59,9 +59,12 @@ class _Box extends StatelessWidget {
 
 /// Date input storing `yyyy-MM-dd`.
 class DateField extends ConsumerWidget {
-  const DateField({super.key, required this.value, required this.onChanged});
+  const DateField({super.key, required this.value, required this.onChanged, this.birth = false});
   final String value;
   final ValueChanged<String> onChanged;
+
+  /// Birth-date mode: goes back to 1900, no future dates, opens near 30 years ago.
+  final bool birth;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = ref.watch(l10nProvider);
@@ -70,7 +73,8 @@ class DateField extends ConsumerWidget {
       text: d == null ? '—' : '${l.dShort(d)} ${d.year}',
       placeholder: d == null,
       onTap: () async {
-        final r = await pickDate(context, d ?? DateTime.now());
+        final now = DateTime.now();
+        final r = await pickDate(context, d ?? (birth ? DateTime(now.year - 30, 1, 1) : now), birth: birth);
         if (r != null) onChanged(ymd(r));
       },
     );

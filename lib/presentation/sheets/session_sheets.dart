@@ -7,6 +7,7 @@ import '../../core/utils/dates.dart';
 import '../../domain/entities/clinic_extras.dart';
 import '../../domain/entities/common.dart';
 import '../../domain/entities/dental_case.dart';
+import '../../domain/logic/medical_alerts.dart';
 import '../../domain/logic/stages.dart';
 import '../providers/providers.dart';
 import '../widgets/photos.dart';
@@ -129,6 +130,7 @@ class _SessionSheetState extends ConsumerState<_SessionSheet> {
 
     return Col(gap: 14, children: [
       SheetTitle(l.t(_s != null ? 'تعديل الجلسة' : 'جلسة جديدة')),
+      if (d.patient(_c.patientId) case final pt?) MedicalAlertBanner(medicalAlerts(pt, caseType: _c.type, steps: _steps), l),
       Field(l.t('تاريخ الجلسة'), child: DateField(value: _date, onChanged: (v) => setState(() => _date = v))),
       if (st.isNotEmpty)
         Field(l.t('اللي اتعمل في الجلسة دي'),

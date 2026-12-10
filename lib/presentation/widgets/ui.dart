@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/l10n/l10n.dart';
+import '../../domain/logic/medical_alerts.dart';
 import '../providers/providers.dart';
 
 /// Shared building blocks that reproduce the prototype's look (cards, chips, pills, tiles...).
@@ -840,4 +842,35 @@ Future<bool> confirmSheet(BuildContext context, WidgetRef ref, String msg, Strin
     ]),
   );
   return r == true;
+}
+
+/// Red reminder box for [medicalAlerts] (nothing when the list is empty).
+class MedicalAlertBanner extends StatelessWidget {
+  const MedicalAlertBanner(this.alerts, this.l, {super.key});
+  final List<MedicalAlert> alerts;
+  final L10n l;
+  @override
+  Widget build(BuildContext context) {
+    if (alerts.isEmpty) return const SizedBox.shrink();
+    final c = context.c;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: c.danger.withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(12),
+        border: BorderDirectional(start: BorderSide(color: c.danger, width: 4)),
+      ),
+      child: Col(gap: 6, children: [
+        Row(children: [
+          Icon(Icons.warning_amber_rounded, size: 18, color: c.danger),
+          const SizedBox(width: 6),
+          Text(l.t('تنبيه طبي'), style: TextStyle(fontWeight: FontWeight.w700, color: c.danger)),
+        ]),
+        for (final a in alerts)
+          Text('${l.med(a.condition)}${a.note.isEmpty ? '' : ' (${a.note})'}: ${l.t(a.advice)}',
+              style: const TextStyle(fontSize: 13.5, height: 1.45)),
+      ]),
+    );
+  }
 }

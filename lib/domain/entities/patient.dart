@@ -1,4 +1,14 @@
+import '../../core/utils/dates.dart';
 import 'common.dart';
+
+/// Whole years between [birth] (yyyy-MM-dd) and [now]; null when [birth] is not a date.
+int? ageFromBirth(String birth, DateTime now) {
+  final b = parseLocal(birth);
+  if (b == null || b.isAfter(now)) return null;
+  var y = now.year - b.year;
+  if (now.month < b.month || (now.month == b.month && now.day < b.day)) y--;
+  return y;
+}
 
 class ToothRecord {
   final String status; // key of kToothStatus
@@ -51,6 +61,11 @@ class Patient {
   final String nationalId;
   final String clinic;
   final String dentition; // adult | child
+  final String birth; // yyyy-MM-dd or '' (when set, [age] is derived from it)
+  final String address;
+  final String guardian; // parent / guardian name (children)
+  final String guardianPhone;
+  final String referral; // how the patient found the clinic
   final int createdAt;
   final FirstDx firstDx;
   final Impression impression;
@@ -68,6 +83,11 @@ class Patient {
     this.nationalId = '',
     this.clinic = '',
     this.dentition = 'adult',
+    this.birth = '',
+    this.address = '',
+    this.guardian = '',
+    this.guardianPhone = '',
+    this.referral = '',
     required this.createdAt,
     this.firstDx = const FirstDx(),
     this.impression = const Impression(),
@@ -88,6 +108,11 @@ class Patient {
     String? nationalId,
     String? clinic,
     String? dentition,
+    String? birth,
+    String? address,
+    String? guardian,
+    String? guardianPhone,
+    String? referral,
     FirstDx? firstDx,
     Impression? impression,
     List<MedicalCondition>? conditions,
@@ -104,6 +129,11 @@ class Patient {
         nationalId: nationalId ?? this.nationalId,
         clinic: clinic ?? this.clinic,
         dentition: dentition ?? this.dentition,
+        birth: birth ?? this.birth,
+        address: address ?? this.address,
+        guardian: guardian ?? this.guardian,
+        guardianPhone: guardianPhone ?? this.guardianPhone,
+        referral: referral ?? this.referral,
         createdAt: createdAt,
         firstDx: firstDx ?? this.firstDx,
         impression: impression ?? this.impression,
@@ -122,6 +152,11 @@ class Patient {
         'nationalId': nationalId,
         'clinic': clinic,
         'dentition': dentition,
+        'birth': birth,
+        'address': address,
+        'guardian': guardian,
+        'guardianPhone': guardianPhone,
+        'referral': referral,
         'createdAt': createdAt,
         'firstDx': firstDx.toJson(),
         'impression': impression.toJson(),
@@ -134,12 +169,17 @@ class Patient {
   factory Patient.fromJson(Map<String, dynamic> j) => Patient(
         id: toStr(j['id']),
         name: toStr(j['name']),
-        age: toInt(j['age']),
+        age: ageFromBirth(toStr(j['birth']), DateTime.now()) ?? toInt(j['age']),
         gender: toStr(j['gender']).isEmpty ? 'male' : toStr(j['gender']),
         phone: toStr(j['phone']),
         nationalId: toStr(j['nationalId']),
         clinic: toStr(j['clinic']),
         dentition: toStr(j['dentition']) == 'child' ? 'child' : 'adult',
+        birth: toStr(j['birth']),
+        address: toStr(j['address']),
+        guardian: toStr(j['guardian']),
+        guardianPhone: toStr(j['guardianPhone']),
+        referral: toStr(j['referral']),
         createdAt: toInt(j['createdAt']),
         firstDx: FirstDx.fromJson((j['firstDx'] as Map?)?.cast<String, dynamic>()),
         impression: Impression.fromJson((j['impression'] as Map?)?.cast<String, dynamic>()),

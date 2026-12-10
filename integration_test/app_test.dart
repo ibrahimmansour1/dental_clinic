@@ -311,6 +311,35 @@ void main() {
     expect(find.text(t('خطة العلاج')), findsNothing, reason: 'started work leaves the plan');
   });
 
+  testWidgets('05d medical alert: extraction for a patient on blood thinners', (tt) async {
+    await launch(tt);
+    await tapTab(tt, 'المرضى');
+    await tap(tt, 'أحمد سمير');
+    await tapFinder(tt, find.textContaining('الحالات ('));
+    await tap(tt, t('+ إجراء جديد'));
+    expect(find.text(t('تنبيه طبي')), findsNothing, reason: 'no alert for the default (root canal) with diabetes only');
+    await tap(tt, l.typeLabel(CaseTypes.extraction));
+    see(t('تنبيه طبي'));
+    expect(find.textContaining(t('راجع السيولة قبل الخلع والجراحة')), findsWidgets);
+  });
+
+  testWidgets('05e child patient: guardian details', (tt) async {
+    await launch(tt);
+    await tapTab(tt, 'المرضى');
+    await tap(tt, t('+ مريض جديد'));
+    await typeIn(tt, 'الاسم', 'طفل اختبار');
+    expect(find.text(t('ولي الأمر')), findsNothing, reason: 'guardian is hidden for an adult age');
+    await typeIn(tt, 'السن (العمر)', '8');
+    await typeIn(tt, 'ولي الأمر', 'أم الطفل');
+    await typeIn(tt, 'العنوان (اختياري)', 'المعادي');
+    await tap(tt, t('فيسبوك'));
+    await tap(tt, t('حفظ'), ms: 1200);
+    await tapFinder(tt, find.text(t('الملف')));
+    see('أم الطفل');
+    see('المعادي');
+    see(t('فيسبوك'));
+  });
+
   testWidgets('06 today: reschedule an appointment', (tt) async {
     await launch(tt);
     await tapFinder(tt, find.text(t('تغيير الميعاد')));

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../domain/logic/medical_alerts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/clinical.dart';
@@ -206,6 +207,7 @@ class _NewCaseSheetState extends ConsumerState<_NewCaseSheet> {
     final types = d.pickerTypes;
     return Col(gap: 14, children: [
       SheetTitle(l.t('إجراء جديد')),
+      MedicalAlertBanner(medicalAlerts(p, caseType: _type), l),
       Field(l.t('نوع الإجراء'),
           child: ChipWrap(children: [
             for (final t in types) AppChip(l.typeLabel(t), on: _type == t, onTap: () => setState(() => _type = t)),
