@@ -1,4 +1,5 @@
 import '../../core/constants/clinical.dart';
+import 'booking.dart';
 import 'clinic_extras.dart';
 import 'dental_case.dart';
 import 'patient.dart';
@@ -9,6 +10,7 @@ class ClinicData {
   final List<Patient> patients;
   final List<DentalCase> cases;
   final List<Campaign> campaigns;
+  final List<Booking> bookings;
   final Portfolio portfolio;
   final AppSettings settings;
 
@@ -16,6 +18,7 @@ class ClinicData {
     this.patients = const [],
     this.cases = const [],
     this.campaigns = const [],
+    this.bookings = const [],
     this.portfolio = const Portfolio(),
     this.settings = const AppSettings(),
   });
@@ -30,6 +33,13 @@ class ClinicData {
   DentalCase? caseById(String id) {
     for (final c in cases) {
       if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  Booking? booking(String id) {
+    for (final b in bookings) {
+      if (b.id == id) return b;
     }
     return null;
   }
@@ -69,6 +79,7 @@ class ClinicData {
     List<Patient>? patients,
     List<DentalCase>? cases,
     List<Campaign>? campaigns,
+    List<Booking>? bookings,
     Portfolio? portfolio,
     AppSettings? settings,
   }) =>
@@ -76,6 +87,7 @@ class ClinicData {
         patients: patients ?? this.patients,
         cases: cases ?? this.cases,
         campaigns: campaigns ?? this.campaigns,
+        bookings: bookings ?? this.bookings,
         portfolio: portfolio ?? this.portfolio,
         settings: settings ?? this.settings,
       );

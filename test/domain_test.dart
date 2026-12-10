@@ -2,11 +2,14 @@ import 'package:dental_clinic/core/constants/clinical.dart';
 import 'package:dental_clinic/core/l10n/l10n.dart';
 import 'package:dental_clinic/core/utils/dates.dart';
 import 'package:dental_clinic/data/seed/demo_seed.dart';
+import 'package:dental_clinic/domain/entities/booking.dart';
+import 'package:dental_clinic/domain/entities/clinic_data.dart';
 import 'package:dental_clinic/domain/entities/dental_case.dart';
 import 'package:dental_clinic/domain/logic/appointments.dart';
 import 'package:dental_clinic/domain/entities/patient.dart';
 import 'package:dental_clinic/domain/logic/finance.dart';
 import 'package:dental_clinic/domain/logic/medical_alerts.dart';
+import 'package:dental_clinic/domain/logic/schedule.dart';
 import 'package:dental_clinic/domain/logic/stages.dart';
 import 'package:dental_clinic/domain/usecases/clinic_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -124,6 +127,56 @@ void main() {
       expect(back.guardian, 'أم أحمد');
       expect(back.referral, 'فيسبوك');
       expect(back.age, ageFromBirth('2018-03-05', DateTime.now()));
+    });
+
+    group('bookings and schedule', () {
+      final now = DateTime(2026, 6, 15, 8);
+      final pid = seed.patients.first.id;
+      Booking bk(String id, String at, {int minutes = 30, String status = BookingStatus.scheduled}) =>
+          Booking(id: id, patientId: pid, at: at, minutes: minutes, status: status, createdAt: 0);
+      // an empty clinic so only the bookings under test are on the schedule
+      ClinicData withBookings(List<Booking> list) => ClinicData(patients: seed.patients, bookings: list);
+
+      test('overlap is detected, back-to-back is not, and the booking being edited is ignored', () {
+        final d = withBookings([bk('a', '2026-06-15T10:00', minutes: 60)]);
+        expect(scheduleConflicts(d, DateTime(2026, 6, 15, 10, 30), 30, now: now), hasLength(1));
+        expect(scheduleConflicts(d, DateTime(2026, 6, 15, 9, 45), 30, now: now), hasLength(1)); // ends 10:15
+        expect(scheduleConflicts(d, DateTime(2026, 6, 15, 11, 0), 30, now: now), isEmpty); // starts when 'a' ends
+        expect(scheduleConflicts(d, DateTime(2026, 6, 15, 9, 0), 60, now: now), isEmpty); // ends when 'a' starts
+        expect(scheduleConflicts(d, DateTime(2026, 6, 15, 10, 30), 30, exceptBookingId: 'a', now: now), isEmpty);
+      });
+
+      test('cancelled, no-show and finished bookings free the slot', () {
+        for (final st in [BookingStatus.cancelled, BookingStatus.noShow, BookingStatus.done]) {
+          final d = withBookings([bk('a', '2026-06-15T10:00', status: st)]);
+          expect(scheduleConflicts(d, DateTime(2026, 6, 15, 10, 0), 30, now: now), isEmpty, reason: st);
+        }
+      });
+
+      test('states: first scheduled booking still to come is next; statuses map through', () {
+        final d = withBookings([
+          bk('late', '2026-06-15T07:00'),
+          bk('x', '2026-06-15T09:00', status: BookingStatus.noShow),
+          bk('n', '2026-06-15T10:00'),
+          bk('u', '2026-06-15T11:00'),
+          bk('c', '2026-06-15T12:00', status: BookingStatus.cancelled),
+          bk('d', '2026-06-15T13:00', status: BookingStatus.done),
+        ]);
+        final day = scheduleFrom(d, now: now);
+        expect(scheduleStates(day, now: now),
+            [ApptState.late, ApptState.noShow, ApptState.next, ApptState.upcoming, ApptState.cancelled, ApptState.done]);
+      });
+
+      test('no-show count and JSON round trip; deleting the patient removes their bookings', () {
+        final d = withBookings([bk('x', '2026-06-15T09:00', status: BookingStatus.noShow), bk('y', '2026-06-16T09:00')]);
+        expect(noShowCount(d, pid), 1);
+        final back = Booking.fromJson(d.bookings.first.toJson());
+        expect(back.status, BookingStatus.noShow);
+        expect(back.minutes, 30);
+        expect(Booking.fromJson({'id': 'z', 'patientId': pid, 'at': '2026-06-15T09:00', 'status': 'weird'}).status, BookingStatus.scheduled);
+        final (after, _) = ClinicRules.deletePatient(d, pid);
+        expect(after.bookings, isEmpty);
+      });
     });
 
     test('renaming a clinic renames it on cases, patients and shares', () {

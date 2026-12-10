@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import '../entities/booking.dart';
 import '../entities/clinic_data.dart';
 import '../entities/clinic_extras.dart';
 import '../entities/dental_case.dart';
@@ -22,6 +23,8 @@ abstract interface class ClinicRepository {
   Future<void> deletePatient(String id);
   Future<void> saveCase(DentalCase c);
   Future<void> deleteCase(String id);
+  Future<void> saveBooking(Booking b);
+  Future<void> deleteBooking(String id);
   Future<void> saveCampaign(Campaign a);
   Future<void> deleteCampaign(String id);
   Future<void> savePortfolio(Portfolio p);

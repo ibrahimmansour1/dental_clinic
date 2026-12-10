@@ -5,6 +5,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../domain/logic/appointments.dart';
 import '../../../domain/logic/finance.dart';
+import '../../../domain/logic/schedule.dart';
+import '../../sheets/booking_sheet.dart';
 import '../../../domain/logic/stages.dart';
 import '../../providers/providers.dart';
 import '../../shell/app_page.dart';
@@ -30,9 +32,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final now = DateTime.now();
     final todayKey = ymd(now);
     final sel = _day ?? todayKey;
-    final items = upcomingAppointments(d);
+    final items = scheduleFrom(d);
     final cnt = <String, int>{};
-    for (final it in items) {
+    for (final it in items.where((x) => x.blocks)) {
       cnt.update(ymd(it.at), (v) => v + 1, ifAbsent: () => 1);
     }
     final greet = l.t(now.hour < 12 ? 'صباح الخير يا دكتور' : now.hour < 18 ? 'يوم سعيد يا دكتور' : 'مساء الخير يا دكتور');
@@ -130,13 +132,19 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
           },
         ),
       ),
-      Text('$dl${dl != l.dLong(sd) ? ' · ${l.dShort(sd)}' : ''}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+      Row(children: [
+        Expanded(child: Text('$dl${dl != l.dLong(sd) ? ' · ${l.dShort(sd)}' : ''}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
+        Btn(l.t('+ حجز ميعاد'), small: true, kind: BtnKind.primary, onTap: () => showBookingSheet(context, day: sd)),
+      ]),
       if (dayItems.isEmpty)
-        EmptyBox(l.t('مفيش مواعيد في اليوم ده. أي ميعاد تحطه في آخر جلسة بيظهر هنا.'))
+        EmptyBox(l.t('مفيش مواعيد في اليوم ده. اضغط «+ حجز ميعاد» أو حط ميعاد في آخر جلسة.'))
       else
         Builder(builder: (_) {
-          final states = appointmentStates(dayItems);
-          return Col(gap: 10, children: [for (var i = 0; i < dayItems.length; i++) _ApptCard(dayItems[i], states[i])]);
+          final states = scheduleStates(dayItems);
+          return Col(gap: 10, children: [
+            for (var i = 0; i < dayItems.length; i++)
+              dayItems[i].booking != null ? _BookingCard(dayItems[i], states[i]) : _ApptCard(dayItems[i].followUp!, states[i]),
+          ]);
         }),
       if (debtors.isNotEmpty)
         AppCard(title: l.t('المتبقي عند المرضى'), children: [
@@ -333,5 +341,103 @@ class _RescheduleSheetState extends ConsumerState<_RescheduleSheet> {
         }
       }),
     ]);
+  }
+}
+
+/// A directly booked appointment (consultation, check-up, new patient...).
+class _BookingCard extends ConsumerWidget {
+  const _BookingCard(this.it, this.state);
+  final ScheduleItem it;
+  final ApptState state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.c;
+    final l = ref.watch(l10nProvider);
+    final b = it.booking!;
+    final p = it.patient;
+    final phone = p?.phone ?? '';
+    final dim = state == ApptState.cancelled || state == ApptState.noShow;
+    final pill = switch (state) {
+      ApptState.next => Pill(l.t('التالي'), kind: PillKind.ok),
+      ApptState.late => Pill(l.t('فات ميعاده'), kind: PillKind.warn),
+      ApptState.done => Pill(l.t('تمت الزيارة'), kind: PillKind.ok),
+      ApptState.noShow => Pill(l.t('ما حضرش'), kind: PillKind.warn),
+      ApptState.cancelled => Pill(l.t('اتلغى'), kind: PillKind.neutral),
+      _ => null,
+    };
+    return Opacity(
+      opacity: dim ? .6 : 1,
+      child: Container(
+        decoration: cardDecoration(c),
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          InkWell(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+            onTap: () => showBookingSheet(context, bookingId: b.id),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 60),
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(12)),
+                    child: Text(l.time(it.at),
+                        textAlign: TextAlign.center, style: TextStyle(color: c.accent, fontWeight: FontWeight.w700, fontSize: 14)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Col(gap: 5, children: [
+                      Text(p?.name ?? '', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                      Text([l.t(b.reason.isEmpty ? 'كشف' : b.reason), l.minsChip('${b.minutes}'), if (b.note.isNotEmpty) b.note].join(' · '),
+                          style: TextStyle(fontSize: 13, color: c.muted)),
+                      Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                        ?pill,
+                        if (p != null && noShowCount(ref.watch(dataProvider), p.id) > 0)
+                          Pill(l.t('غياب سابق'), kind: PillKind.warn),
+                      ]),
+                    ]),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(children: [
+              if (p != null)
+                Expanded(
+                  child: Btn(l.t('فتح المريض'),
+                      small: true,
+                      kind: b.isScheduled ? BtnKind.primary : BtnKind.normal,
+                      icon: const Icon(Icons.person_outline),
+                      onTap: () => openPatient(context, p.id)),
+                ),
+              if (phone.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Btn(l.t('اتصال'),
+                      small: true, icon: const Icon(Icons.call_outlined), onTap: () => ref.read(contactServiceProvider).call(phone)),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Btn(l.t('واتساب'),
+                      small: true,
+                      color: const Color(0xFF1F9D55),
+                      icon: const Icon(Icons.chat_outlined),
+                      onTap: () => ref.read(contactServiceProvider).whatsapp(
+                          phone,
+                          l.isEn
+                              ? 'Hello ${p!.name}, a reminder of your dental appointment on ${l.dLong(it.at)} at ${l.time(it.at)}.'
+                              : 'أهلًا ${p!.name}، تذكير بميعادك في العيادة يوم ${l.dLong(it.at)} الساعة ${l.time(it.at)}.')),
+                ),
+              ],
+            ]),
+          ),
+        ]),
+      ),
+    );
   }
 }

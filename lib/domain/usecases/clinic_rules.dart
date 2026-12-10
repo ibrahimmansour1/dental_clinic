@@ -1,4 +1,5 @@
 import '../../core/constants/clinical.dart';
+import '../entities/booking.dart';
 import '../entities/clinic_data.dart';
 import '../entities/clinic_extras.dart';
 import '../entities/dental_case.dart';
@@ -128,6 +129,20 @@ abstract final class ClinicRules {
     return (putCase(next, c), c);
   }
 
+  static ClinicData putBooking(ClinicData d, Booking b) {
+    final i = d.bookings.indexWhere((x) => x.id == b.id);
+    final list = [...d.bookings];
+    if (i < 0) {
+      list.add(b);
+    } else {
+      list[i] = b;
+    }
+    return d.copyWith(bookings: list);
+  }
+
+  static ClinicData removeBooking(ClinicData d, String id) =>
+      d.copyWith(bookings: d.bookings.where((b) => b.id != id).toList());
+
   /// Delete a patient with all cases. Returns the media ids that must be removed from disk.
   static (ClinicData, List<String>) deletePatient(ClinicData d, String id) {
     final media = <String>[];
@@ -142,6 +157,7 @@ abstract final class ClinicRules {
       d.copyWith(
         patients: d.patients.where((x) => x.id != id).toList(),
         cases: d.cases.where((c) => c.patientId != id).toList(),
+        bookings: d.bookings.where((b) => b.patientId != id).toList(),
         portfolio: d.portfolio
             .copyWith(items: d.portfolio.items.where((x) => !goneIds.contains(x.caseId)).toList()),
       ),

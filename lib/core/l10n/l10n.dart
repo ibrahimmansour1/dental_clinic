@@ -178,6 +178,7 @@ class L10n {
   String doneInSession(int n) => isEn ? '✓ session $n' : '✓ جلسة $n';
   String pregnancyMonth(String m) => isAr ? 'شهر $m' : 'Month $m';
   String pregnancyMonthLong(String m) => isAr ? 'الشهر $m' : 'Month $m';
+  String missedVisits(int n) => isEn ? 'Missed $n ${n == 1 ? 'visit' : 'visits'}' : (n == 1 ? 'غاب مرة' : 'غاب $n مرات');
   String minsChip(String m) => isEn ? '$m m' : '$m د';
   String deleteOption(String x) => isEn
       ? 'Delete “$x” from the options? Records that already use it stay as they are.'

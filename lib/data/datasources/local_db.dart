@@ -10,7 +10,7 @@ class LocalDb {
   LocalDb(this.db);
   final Database db;
 
-  static const kPatient = 'patient', kCase = 'case', kCampaign = 'campaign', kPortfolio = 'portfolio', kSettings = 'settings';
+  static const kPatient = 'patient', kCase = 'case', kCampaign = 'campaign', kBooking = 'booking', kPortfolio = 'portfolio', kSettings = 'settings';
 
   static Future<LocalDb> open({String name = 'clinic.db', DatabaseFactory? factory}) async {
     final f = factory ?? databaseFactory;

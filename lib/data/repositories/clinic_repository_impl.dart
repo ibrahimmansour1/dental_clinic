@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:uuid/uuid.dart';
 
+import '../../domain/entities/booking.dart';
 import '../../domain/entities/clinic_data.dart';
 import '../../domain/entities/clinic_extras.dart';
 import '../../domain/entities/dental_case.dart';
@@ -26,6 +27,7 @@ class ClinicRepositoryImpl implements ClinicRepository {
       patients: (await _db.all(LocalDb.kPatient)).map(Patient.fromJson).toList(),
       cases: (await _db.all(LocalDb.kCase)).map(DentalCase.fromJson).toList(),
       campaigns: (await _db.all(LocalDb.kCampaign)).map(Campaign.fromJson).toList(),
+      bookings: (await _db.all(LocalDb.kBooking)).map(Booking.fromJson).toList(),
       portfolio: Portfolio.fromJson(pf),
       settings: AppSettings.fromJson(settingsJson),
     );
@@ -40,6 +42,10 @@ class ClinicRepositoryImpl implements ClinicRepository {
   @override
   Future<void> deleteCase(String id) => _db.remove(LocalDb.kCase, id);
   @override
+  Future<void> saveBooking(Booking b) => _db.put(LocalDb.kBooking, b.id, b.toJson());
+  @override
+  Future<void> deleteBooking(String id) => _db.remove(LocalDb.kBooking, id);
+  @override
   Future<void> saveCampaign(Campaign a) => _db.put(LocalDb.kCampaign, a.id, a.toJson());
   @override
   Future<void> deleteCampaign(String id) => _db.remove(LocalDb.kCampaign, id);
@@ -51,7 +57,7 @@ class ClinicRepositoryImpl implements ClinicRepository {
 
   @override
   Future<void> replaceAll(ClinicData d) async {
-    await _db.removeAll([LocalDb.kPatient, LocalDb.kCase, LocalDb.kCampaign]);
+    await _db.removeAll([LocalDb.kPatient, LocalDb.kCase, LocalDb.kCampaign, LocalDb.kBooking]);
     for (final p in d.patients) {
       await savePatient(p);
     }
@@ -60,6 +66,9 @@ class ClinicRepositoryImpl implements ClinicRepository {
     }
     for (final a in d.campaigns) {
       await saveCampaign(a);
+    }
+    for (final b in d.bookings) {
+      await saveBooking(b);
     }
     await savePortfolio(d.portfolio);
     await saveSettings(d.settings);

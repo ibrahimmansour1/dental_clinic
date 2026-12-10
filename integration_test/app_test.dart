@@ -340,6 +340,44 @@ void main() {
     see(t('فيسبوك'));
   });
 
+  testWidgets('05f booking: book, spot a clash, mark no-show, new patient on the fly', (tt) async {
+    await launch(tt);
+    // tomorrow already has the seeded consultation (منى عادل); open that day
+    await tap(tt, t('بكرة'));
+    see('منى عادل');
+    // book a second appointment at the same default time (9:00 on another day) for an existing patient
+    await tap(tt, t('+ حجز ميعاد'));
+    await typeIn(tt, 'ابحث باسم المريض أو تليفونه', 'أحمد');
+    await tap(tt, 'أحمد سمير');
+    await tap(tt, t('حفظ الحجز'), ms: 1200);
+    see(t('اتحجز الميعاد.'));
+    see('أحمد سمير');
+
+    // second booking at the exact same time must show the clash warning
+    await tap(tt, t('+ حجز ميعاد'));
+    await tap(tt, 'سارة محمود');
+    expect(find.textContaining(t('تعارض مع ميعاد تاني')), findsWidgets, reason: 'same slot as أحمد سمير');
+    await tap(tt, t('إلغاء'));
+
+    // mark the booking as a no-show from its sheet
+    await tapFinder(tt, find.text('أحمد سمير'));
+    await tap(tt, t('ما حضرش'), ms: 1200);
+    see(t('اتسجل إنه ما حضرش.'));
+    expect(find.text(t('ما حضرش')), findsWidgets, reason: 'card shows the no-show tag');
+
+    // a brand-new patient booked from the same sheet
+    await tap(tt, t('+ حجز ميعاد'));
+    await tap(tt, t('+ مريض جديد'));
+    // name and phone are the first two boxes of the sheet
+    await tt.enterText(find.byType(TextField).hitTestable().at(0), 'مريض هاتف');
+    await tt.enterText(find.byType(TextField).hitTestable().at(1), '01255555555');
+    await settle(tt, 300);
+    await tap(tt, t('حفظ الحجز'), ms: 1500);
+    see('مريض هاتف');
+    await tapTab(tt, 'المرضى');
+    see('مريض هاتف');
+  });
+
   testWidgets('06 today: reschedule an appointment', (tt) async {
     await launch(tt);
     await tapFinder(tt, find.text(t('تغيير الميعاد')));

@@ -1,5 +1,6 @@
 import '../../core/constants/clinical.dart';
 import '../../core/utils/dates.dart';
+import '../../domain/entities/booking.dart';
 import '../../domain/entities/clinic_data.dart';
 import '../../domain/entities/clinic_extras.dart';
 import '../../domain/entities/common.dart';
@@ -176,6 +177,9 @@ class DemoSeed {
       patients: patients,
       cases: cases,
       campaigns: campaigns,
+      bookings: [
+        Booking(id: 'b1', patientId: 'p2', at: at(1, 11, 0), minutes: 30, reason: 'استشارة', createdAt: ms(0)),
+      ],
       portfolio: const Portfolio(items: [
         PortfolioItem(caseId: 'c6', caption: 'علاج عصب وحشو تجميلي نهائي'),
         PortfolioItem(caseId: 'c2'),

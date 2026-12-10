@@ -13,6 +13,7 @@ import '../../core/l10n/l10n.dart';
 import '../../data/seed/demo_seed.dart';
 import '../../data/services/pdf_service.dart';
 import '../../data/services/platform_services.dart';
+import '../../domain/entities/booking.dart';
 import '../../domain/entities/clinic_data.dart';
 import '../../domain/entities/clinic_extras.dart';
 import '../../domain/entities/common.dart';
@@ -109,6 +110,14 @@ class ClinicController extends AsyncNotifier<ClinicData> {
     for (final id in ab.keys) {
       if (!an.containsKey(id)) await _repo.deleteCampaign(id);
     }
+    final bb = {for (final b in prev.bookings) b.id: b};
+    final bn = {for (final b in next.bookings) b.id: b};
+    for (final b in next.bookings) {
+      if (!identical(bb[b.id], b)) await _repo.saveBooking(b);
+    }
+    for (final id in bb.keys) {
+      if (!bn.containsKey(id)) await _repo.deleteBooking(id);
+    }
     if (!identical(prev.portfolio, next.portfolio)) await _repo.savePortfolio(next.portfolio);
     if (!identical(prev.settings, next.settings)) await _repo.saveSettings(next.settings, sync: sync);
     ref.read(syncProvider.notifier).changed();
@@ -194,6 +203,7 @@ class ClinicController extends AsyncNotifier<ClinicData> {
     final next = data.copyWith(
         patients: const [],
         cases: const [],
+        bookings: const [],
         portfolio: data.portfolio.copyWith(items: const []),
         settings: data.settings.copyWith(demo: false));
     await _repo.replaceAll(next);
@@ -209,6 +219,27 @@ class ClinicController extends AsyncNotifier<ClinicData> {
     await _writeDemoImages();
     state = AsyncData(next);
     ref.read(syncProvider.notifier).changed();
+  }
+
+  // ---------- bookings ----------
+  Future<void> saveBooking(Booking b) => commit(ClinicRules.putBooking(data, b));
+  Future<void> deleteBooking(String id) => commit(ClinicRules.removeBooking(data, id));
+  Future<void> setBookingStatus(String id, String status) async {
+    final b = data.booking(id);
+    if (b != null) await commit(ClinicRules.putBooking(data, b.copyWith(status: status)));
+  }
+
+  /// A patient created while booking: name + phone only, the rest can be filled in later.
+  Future<String> addQuickPatient(String name, String phone) async {
+    final clinics = data.settings.clinics;
+    final p = Patient(
+        id: newId(),
+        name: name,
+        phone: phone,
+        clinic: clinics.isNotEmpty ? clinics.first : '',
+        createdAt: DateTime.now().millisecondsSinceEpoch);
+    await commit(ClinicRules.putPatient(data, p));
+    return p.id;
   }
 
   // ---------- patients ----------

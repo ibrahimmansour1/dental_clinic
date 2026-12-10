@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../domain/logic/schedule.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/clinical.dart';
@@ -128,6 +129,8 @@ class _PatientScreenState extends ConsumerState<PatientScreen> {
         ),
         Btn(l.t('تعديل'), small: true, onTap: _editPatient),
       ]),
+      if (noShowCount(d, p.id) > 0)
+        Wrap(spacing: 6, children: [Tag(l.missedVisits(noShowCount(d, p.id)), kind: TagKind.neg)]),
       if (p.conditions.isNotEmpty && d.feature('medical'))
         Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
           Text(l.t('طبي'), style: TextStyle(fontSize: 12, color: c.muted, fontWeight: FontWeight.w600)),
