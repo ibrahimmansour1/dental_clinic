@@ -116,31 +116,28 @@ Language (Arabic / English / mixed), theme, light/dark/auto, offline simulation,
 
 **Dental fit:** ✅ Configurable lists suit different practices. ⚠️ The admin password is a client-side gate only.
 
-## F13. Data safety (cross-cutting)
+## F13. Data safety (cross-cutting): out of scope by decision
 
-- All data lives in a local database on the device.
-- **Sync is simulated.** The "sync" code is a placeholder that always reports success. Nothing is uploaded; there is **no backup and no second device**. Losing or resetting the phone loses the records.
-- **No app lock** (PIN/biometric); national ID and medical history are stored unencrypted on the phone.
-- "Wipe everything" in Settings deletes all patients.
-
-**Dental fit:** ❌ For real patient records this is the most serious gap. A dentist needs backup/export and an app lock before storing real patients. This is not a UI flow problem, but it decides whether the app can be trusted in a clinic.
+**Decision (Dec 2026):** the doctor uses the app to keep patient data and to schedule. Advanced sync, backup, PIN and biometric lock are **not wanted**, so they are not planned.
+Known consequences, accepted: data lives only on the device; the "sync" card is a placeholder that always reports success and uploads nothing, so losing or resetting the phone loses the records; national ID and medical history are stored unencrypted. Consider hiding or relabelling the sync card (Settings, admin feature `sync`) so it does not suggest a backup exists.
 
 ---
 
-## Priority list of gaps (suggested order)
+## Priority list of gaps (revised: patient data + scheduling)
 
-| # | Gap | Why it matters for a dentist | Effort |
-|---|-----|-----------------------------|--------|
-| 1 | **Backup/export + app lock** (F13) | Real records must not be lost or readable by anyone holding the phone | Medium |
-| 2 | **Tooth surfaces** for fillings (F4) | Charting a filling without the surface is incomplete | Medium |
-| 3 | **Allergy / blood-thinner warnings** at planning and extraction (F3) | Patient safety | Small |
-| 4 | **Book an appointment directly** (consultation, new patient, no case yet) + record no-shows (F1) | Today only knows follow-ups | Medium |
-| 5 | **More procedure types with steps**: implant, ortho, whitening, pulpotomy, surgical, periodontal (F5) | Currently shown as steps-less custom types | Medium |
-| 6 | **Recall reminders** after completion (F9) | Retention, follow-up X-rays | Medium |
-| 7 | **Receipt / treatment-plan printout** (F5, F6) | Patients expect a quote and a receipt | Medium |
-| 8 | **Clinical note template + anaesthesia record** (F6) | Medico-legal record of the visit | Small–Medium |
-| 9 | **Photo-release flag** gating the portfolio (F11) | Consent | Small |
-| 10 | Date of birth, guardian for children, mixed dentition (F2, F4) | Paediatric practice | Small–Medium |
+| # | Gap | Why it matters | Effort |
+|---|-----|----------------|--------|
+| 1 | **Book an appointment directly** (consultation, new patient, no case yet), with length and clash warning, plus record cancelled / no-show (F1) | Scheduling is the core use; today appointments only exist as a follow-up typed at the end of a session | Medium |
+| 2 | **Day / week schedule view by hour** (F1) | Needed to see gaps and avoid double-booking | Medium |
+| 3 | **Allergy / blood-thinner warnings** (F3) | Patient safety, small change | Small |
+| 4 | **Patient details**: date of birth, guardian for children, address, referral source (F2) | Complete patient data | Small |
+| 5 | **Tooth surfaces** for fillings (F4) | Charting completeness | Medium |
+| 6 | **More procedure types with steps**: implant, ortho, whitening, pulpotomy, surgical, periodontal (F5) | Currently steps-less custom types | Medium |
+| 7 | **Recall reminders** after completion (F9) | Fills the schedule, follow-up X-rays | Medium |
+| 8 | **Receipt / treatment-plan printout** (F5, F6) | Patients expect it | Medium |
+| 9 | **Clinical note template + anaesthesia record** (F6) | Record of the visit | Small–Medium |
+| 10 | **Photo-release flag** gating the portfolio (F11) | Consent | Small |
+| – | ~~Backup/export, app lock~~ | Declined (F13) | – |
 
 ## Questions for the dentist (only he can answer)
 
