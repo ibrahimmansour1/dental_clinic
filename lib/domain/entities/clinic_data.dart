@@ -73,7 +73,7 @@ class ClinicData {
 
   /// Portfolio items whose case still exists.
   List<PortfolioItem> get portfolioItems =>
-      portfolio.items.where((x) => caseById(x.caseId) != null).toList();
+      portfolio.items.where((x) => x.isCustom || caseById(x.caseId) != null).toList();
 
   ClinicData copyWith({
     List<Patient>? patients,

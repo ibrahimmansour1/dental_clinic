@@ -6,7 +6,9 @@ import 'package:dental_clinic/main.dart' as app;
 import 'package:dental_clinic/presentation/widgets/tooth_chart.dart';
 import 'package:dental_clinic/presentation/widgets/ui.dart';
 import 'package:flutter/material.dart';
+import 'package:dental_clinic/presentation/features/portfolio/studio_screen.dart';
 import 'package:dental_clinic/presentation/features/today/day_timeline.dart';
+import 'package:dental_clinic/presentation/widgets/photos.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dental_clinic/presentation/providers/providers.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -417,6 +419,35 @@ void main() {
     await tapFinder(tt, find.text(t('استخراج PDF كامل')), ms: 6000);
     see(t('حفظ كملف PDF كامل'));
     await back(tt);
+  });
+
+  testWidgets('07b portfolio studio: outside case check, build a picture from case photos, save it', (tt) async {
+    await launch(tt);
+    await tapTab(tt, 'البورتفوليو');
+    // outside case needs at least one photo
+    await tap(tt, t('+ حالة من بره'));
+    await tap(tt, t('إضافة للبورتفوليو'));
+    see(t('ضيف صورة واحدة على الأقل.'));
+    await tap(tt, t('إلغاء'));
+    // studio
+    await tap(tt, t('استوديو الصور'));
+    await tap(tt, t('من صور الحالات'));
+    await tt.tap(find.byType(MediaImage).hitTestable().at(0), warnIfMissed: false);
+    await settle(tt, 300);
+    await tt.tap(find.byType(MediaImage).hitTestable().at(1), warnIfMissed: false);
+    await settle(tt, 300);
+    await tapFinder(tt, find.textContaining('${t('تم')} ('));
+    expect(find.byType(StudioCanvas), findsOneWidget, reason: 'live preview appears once photos are chosen');
+    see(t('قبل'), why: 'two photos get before/after tags');
+    await tap(tt, t('فوق بعض'));
+    await tap(tt, '9:16');
+    await typeIn(tt, 'العنوان (اختياري)', 'تبييض الأسنان');
+    await tap(tt, t('حفظ في البورتفوليو'), ms: 300);
+    // capturing the picture is real async engine work: give it real time, then let the UI settle
+    await tt.runAsync(() => Future<void>.delayed(const Duration(seconds: 3)));
+    await settle(tt, 2000);
+    see(t('من بره التطبيق'), why: 'the finished picture is now a portfolio item');
+    see('تبييض الأسنان');
   });
 
   testWidgets('08 stats: month nav, overall, new ad, campaign page', (tt) async {

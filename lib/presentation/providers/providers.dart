@@ -204,7 +204,7 @@ class ClinicController extends AsyncNotifier<ClinicData> {
         patients: const [],
         cases: const [],
         bookings: const [],
-        portfolio: data.portfolio.copyWith(items: const []),
+        portfolio: data.portfolio.copyWith(items: const [], logo: ''),
         settings: data.settings.copyWith(demo: false));
     await _repo.replaceAll(next);
     await _repo.deleteAllMedia();
@@ -387,6 +387,29 @@ class ClinicController extends AsyncNotifier<ClinicData> {
     return savePortfolio(pf.has(caseId)
         ? pf.copyWith(items: pf.items.where((x) => x.caseId != caseId).toList())
         : pf.copyWith(items: [...pf.items, PortfolioItem(caseId: caseId)]));
+  }
+
+  /// Outside work: its own photos, no patient or case. Returns the new item's key.
+  Future<String> addOutsideWork({required String title, String caption = '', required List<Uint8List> photos}) async {
+    final ids = <String>[for (final b in photos) await _repo.saveMedia(b)];
+    final it = PortfolioItem.custom(id: newId(), title: title, caption: caption, images: ids);
+    await savePortfolio(data.portfolio.copyWith(items: [...data.portfolio.items, it]));
+    return it.caseId;
+  }
+
+  /// Removes an item; outside work also deletes its photos.
+  Future<void> removePortfolioItem(String key) async {
+    final pf = data.portfolio;
+    final it = pf.items.where((x) => x.caseId == key).firstOrNull;
+    await savePortfolio(pf.copyWith(items: pf.items.where((x) => x.caseId != key).toList()));
+    if (it != null && it.isCustom) await _repo.deleteMedia(it.images);
+  }
+
+  Future<void> setPortfolioLogo(Uint8List? bytes) async {
+    final old = data.portfolio.logo;
+    final id = bytes == null ? '' : await _repo.saveMedia(bytes);
+    await savePortfolio(data.portfolio.copyWith(logo: id));
+    if (old.isNotEmpty) await _repo.deleteMedia([old]);
   }
 
   Future<int> portfolioAddCompleted() async {

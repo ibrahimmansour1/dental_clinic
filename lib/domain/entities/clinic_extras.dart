@@ -16,34 +16,54 @@ class Campaign {
 }
 
 class PortfolioItem {
+  /// A case id, or `x:<uuid>` for outside work that is not a registered case.
   final String caseId;
   final bool on;
   final String caption;
-  const PortfolioItem({required this.caseId, this.on = true, this.caption = ''});
-  PortfolioItem copyWith({bool? on, String? caption}) =>
-      PortfolioItem(caseId: caseId, on: on ?? this.on, caption: caption ?? this.caption);
-  Map<String, dynamic> toJson() => {'caseId': caseId, 'on': on, 'caption': caption};
-  factory PortfolioItem.fromJson(Map<String, dynamic> j) =>
-      PortfolioItem(caseId: toStr(j['caseId']), on: j['on'] != false, caption: toStr(j['caption']));
+  final String title; // outside work only
+  final List<String> images; // media ids, outside work only
+  const PortfolioItem({required this.caseId, this.on = true, this.caption = '', this.title = '', this.images = const []});
+
+  static const customPrefix = 'x:';
+  bool get isCustom => caseId.startsWith(customPrefix);
+
+  factory PortfolioItem.custom({required String id, String title = '', String caption = '', List<String> images = const []}) =>
+      PortfolioItem(caseId: '$customPrefix$id', title: title, caption: caption, images: images);
+
+  PortfolioItem copyWith({bool? on, String? caption, String? title, List<String>? images}) => PortfolioItem(
+      caseId: caseId, on: on ?? this.on, caption: caption ?? this.caption, title: title ?? this.title, images: images ?? this.images);
+  Map<String, dynamic> toJson() => {'caseId': caseId, 'on': on, 'caption': caption, 'title': title, 'images': images};
+  factory PortfolioItem.fromJson(Map<String, dynamic> j) => PortfolioItem(
+      caseId: toStr(j['caseId']),
+      on: j['on'] != false,
+      caption: toStr(j['caption']),
+      title: toStr(j['title']),
+      images: toStrList(j['images']));
 }
 
 class Portfolio {
   final String title;
   final String doctor;
   final bool anon; // hide patient name
+  final String logo; // media id of the doctor's logo ('' = none)
   final List<PortfolioItem> items; // ordered
-  const Portfolio({this.title = '', this.doctor = '', this.anon = true, this.items = const []});
+  const Portfolio({this.title = '', this.doctor = '', this.anon = true, this.logo = '', this.items = const []});
   bool has(String caseId) => items.any((x) => x.caseId == caseId);
-  Portfolio copyWith({String? title, String? doctor, bool? anon, List<PortfolioItem>? items}) => Portfolio(
-      title: title ?? this.title, doctor: doctor ?? this.doctor, anon: anon ?? this.anon, items: items ?? this.items);
+  Portfolio copyWith({String? title, String? doctor, bool? anon, String? logo, List<PortfolioItem>? items}) => Portfolio(
+      title: title ?? this.title,
+      doctor: doctor ?? this.doctor,
+      anon: anon ?? this.anon,
+      logo: logo ?? this.logo,
+      items: items ?? this.items);
   Map<String, dynamic> toJson() =>
-      {'title': title, 'doctor': doctor, 'anon': anon, 'items': items.map((e) => e.toJson()).toList()};
+      {'title': title, 'doctor': doctor, 'anon': anon, 'logo': logo, 'items': items.map((e) => e.toJson()).toList()};
   factory Portfolio.fromJson(Map<String, dynamic>? j) => j == null
       ? const Portfolio()
       : Portfolio(
           title: toStr(j['title']),
           doctor: toStr(j['doctor']),
           anon: j['anon'] != false,
+          logo: toStr(j['logo']),
           items: toList(j['items'], PortfolioItem.fromJson));
 }
 

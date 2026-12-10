@@ -256,6 +256,38 @@ class PdfService {
 
     final blocks = <pw.Widget>[];
     for (final it in items) {
+      if (it.isCustom) {
+        final imgs = <pw.MemoryImage>[];
+        for (final id in it.images) {
+          final im = await _img(id);
+          if (im != null) imgs.add(im);
+        }
+        final rows = <List<pw.MemoryImage>>[for (var i = 0; i < imgs.length; i += 2) imgs.skip(i).take(2).toList()];
+        blocks.add(pw.Container(
+          margin: const pw.EdgeInsets.only(bottom: 28),
+          child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+            if (it.title.isNotEmpty) pw.Text(it.title, style: pw.TextStyle(fontSize: 17, color: _tealDark, fontWeight: pw.FontWeight.bold)),
+            if (it.caption.isNotEmpty) pw.Text(it.caption, style: const pw.TextStyle(fontSize: 11, color: _grey)),
+            pw.SizedBox(height: 8),
+            for (final r in rows)
+              pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 8),
+                child: pw.Row(children: [
+                  for (var i = 0; i < r.length; i++) ...[
+                    if (i > 0) pw.SizedBox(width: 8),
+                    pw.Expanded(
+                        child: pw.Container(
+                            height: imgs.length == 1 ? 300 : 200,
+                            decoration: pw.BoxDecoration(border: pw.Border.all(color: _line)),
+                            child: pw.Image(r[i], fit: pw.BoxFit.cover))),
+                  ],
+                  if (r.length == 1 && imgs.length > 1) pw.Expanded(child: pw.SizedBox()),
+                ]),
+              ),
+          ]),
+        ));
+        continue;
+      }
       final c = d.caseById(it.caseId)!;
       final p = d.patient(c.patientId);
       final fin = c.finals.take(kMaxFinalPhotos).toList();

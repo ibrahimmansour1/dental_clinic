@@ -4,12 +4,14 @@ import 'package:dental_clinic/core/utils/dates.dart';
 import 'package:dental_clinic/data/seed/demo_seed.dart';
 import 'package:dental_clinic/domain/entities/booking.dart';
 import 'package:dental_clinic/domain/entities/clinic_data.dart';
+import 'package:dental_clinic/domain/entities/clinic_extras.dart';
 import 'package:dental_clinic/domain/entities/dental_case.dart';
 import 'package:dental_clinic/domain/logic/appointments.dart';
 import 'package:dental_clinic/domain/entities/patient.dart';
 import 'package:dental_clinic/domain/logic/finance.dart';
 import 'package:dental_clinic/domain/logic/medical_alerts.dart';
 import 'package:dental_clinic/domain/logic/schedule.dart';
+import 'package:dental_clinic/domain/logic/studio_layout.dart';
 import 'package:dental_clinic/presentation/features/today/day_timeline.dart';
 import 'package:dental_clinic/domain/logic/stages.dart';
 import 'package:dental_clinic/domain/usecases/clinic_rules.dart';
@@ -187,6 +189,51 @@ void main() {
         final (after, _) = ClinicRules.deletePatient(d, pid);
         expect(after.bookings, isEmpty);
       });
+    });
+
+    test('outside portfolio work: keys, JSON, survives case/patient deletion, logo kept', () {
+      final it = PortfolioItem.custom(id: 'u1', title: 'ابتسامة', images: const ['m1', 'm2']);
+      expect(it.isCustom, isTrue);
+      expect(it.caseId, 'x:u1');
+      final back = PortfolioItem.fromJson(it.toJson());
+      expect(back.images, ['m1', 'm2']);
+      expect(back.title, 'ابتسامة');
+      var d = seed.copyWith(portfolio: seed.portfolio.copyWith(logo: 'logo1', items: [...seed.portfolio.items, it]));
+      expect(d.portfolioItems.any((x) => x.caseId == 'x:u1'), isTrue, reason: 'listed although there is no case behind it');
+      expect(Portfolio.fromJson(d.portfolio.toJson()).logo, 'logo1');
+      final (after, _) = ClinicRules.deletePatient(d, seed.patients.first.id);
+      expect(after.portfolio.items.any((x) => x.caseId == 'x:u1'), isTrue, reason: 'outside work is not tied to a patient');
+      // an old portfolio saved before this feature still loads
+      expect(PortfolioItem.fromJson({'caseId': 'c2', 'on': true}).images, isEmpty);
+    });
+
+    test('studio layouts: every layout/count/size fits the canvas without overlaps', () {
+      for (final a in StudioAspect.values) {
+        for (var n = 1; n <= 4; n++) {
+          for (final lay in StudioLayout.values) {
+            final r = studioRects(lay, n, a);
+            final why = '${lay.name} n=$n ${a.name}';
+            expect(r, hasLength(n), reason: why);
+            for (final x in r) {
+              expect(x.l, greaterThanOrEqualTo(0), reason: why);
+              expect(x.t, greaterThanOrEqualTo(0), reason: why);
+              expect(x.r, lessThanOrEqualTo(1.0000001), reason: why);
+              expect(x.b, lessThanOrEqualTo(1.0000001), reason: why);
+              expect(x.w, greaterThan(.05), reason: why);
+              expect(x.h, greaterThan(.05), reason: why);
+            }
+            for (var i = 0; i < r.length; i++) {
+              for (var j = i + 1; j < r.length; j++) {
+                final o = r[i].l < r[j].r - 1e-9 && r[j].l < r[i].r - 1e-9 && r[i].t < r[j].b - 1e-9 && r[j].t < r[i].b - 1e-9;
+                expect(o, isFalse, reason: 'photos $i and $j overlap: $why');
+              }
+            }
+          }
+        }
+      }
+      expect(layoutsFor(1), [StudioLayout.single]);
+      expect(defaultLayout(2, StudioAspect.square), StudioLayout.side);
+      expect(defaultLayout(2, StudioAspect.story), StudioLayout.stack);
     });
 
     test('renaming a clinic renames it on cases, patients and shares', () {
