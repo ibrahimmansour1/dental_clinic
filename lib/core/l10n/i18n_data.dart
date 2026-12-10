@@ -472,6 +472,8 @@ const Map<String, String> uiEn = {
   'تغيير الميعاد': 'Reschedule',
   'ابدأ الزيارة': 'Start visit',
   '+ حجز ميعاد': '+ Book appointment',
+  'قائمة': 'List',
+  'جدول': 'Hourly',
   'حجز ميعاد': 'Book appointment',
   'تعديل الحجز': 'Edit booking',
   'ابحث باسم المريض أو تليفونه': 'Search by name or phone',

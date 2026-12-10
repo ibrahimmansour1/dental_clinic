@@ -6,6 +6,7 @@ import 'package:dental_clinic/main.dart' as app;
 import 'package:dental_clinic/presentation/widgets/tooth_chart.dart';
 import 'package:dental_clinic/presentation/widgets/ui.dart';
 import 'package:flutter/material.dart';
+import 'package:dental_clinic/presentation/features/today/day_timeline.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dental_clinic/presentation/providers/providers.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -376,6 +377,19 @@ void main() {
     see('مريض هاتف');
     await tapTab(tt, 'المرضى');
     see('مريض هاتف');
+  });
+
+  testWidgets('05g timeline: hourly view, tap a free hour to book it', (tt) async {
+    await launch(tt);
+    await tap(tt, t('جدول'));
+    expect(find.byType(DayTimeline), findsOneWidget);
+    // 8:00 pm is a free hour in the seed data
+    await tapFinder(tt, find.text(l.time(DateTime(2026, 1, 1, 20))));
+    see(t('حجز ميعاد'));
+    expect(find.textContaining(l.time(DateTime(2026, 1, 1, 20))), findsWidgets, reason: 'sheet opens at the tapped hour');
+    await tap(tt, t('إلغاء'));
+    await tap(tt, t('قائمة'));
+    expect(find.byType(DayTimeline), findsNothing);
   });
 
   testWidgets('06 today: reschedule an appointment', (tt) async {

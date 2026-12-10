@@ -7,6 +7,7 @@ import '../../../domain/logic/appointments.dart';
 import '../../../domain/logic/finance.dart';
 import '../../../domain/logic/schedule.dart';
 import '../../sheets/booking_sheet.dart';
+import 'day_timeline.dart';
 import '../../../domain/logic/stages.dart';
 import '../../providers/providers.dart';
 import '../../shell/app_page.dart';
@@ -23,6 +24,7 @@ class TodayScreen extends ConsumerStatefulWidget {
 
 class _TodayScreenState extends ConsumerState<TodayScreen> {
   String? _day;
+  String _view = 'list'; // list | time
 
   @override
   Widget build(BuildContext context) {
@@ -132,11 +134,14 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
           },
         ),
       ),
-      Row(children: [
-        Expanded(child: Text('$dl${dl != l.dLong(sd) ? ' · ${l.dShort(sd)}' : ''}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
+      Text('$dl${dl != l.dLong(sd) ? ' · ${l.dShort(sd)}' : ''}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+      Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        Seg<String>(options: [('list', l.t('قائمة')), ('time', l.t('جدول'))], value: _view, onChanged: (v) => setState(() => _view = v)),
         Btn(l.t('+ حجز ميعاد'), small: true, kind: BtnKind.primary, onTap: () => showBookingSheet(context, day: sd)),
       ]),
-      if (dayItems.isEmpty)
+      if (_view == 'time')
+        DayTimeline(day: sd, items: dayItems, states: scheduleStates(dayItems))
+      else if (dayItems.isEmpty)
         EmptyBox(l.t('مفيش مواعيد في اليوم ده. اضغط «+ حجز ميعاد» أو حط ميعاد في آخر جلسة.'))
       else
         Builder(builder: (_) {

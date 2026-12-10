@@ -10,6 +10,7 @@ import 'package:dental_clinic/domain/entities/patient.dart';
 import 'package:dental_clinic/domain/logic/finance.dart';
 import 'package:dental_clinic/domain/logic/medical_alerts.dart';
 import 'package:dental_clinic/domain/logic/schedule.dart';
+import 'package:dental_clinic/presentation/features/today/day_timeline.dart';
 import 'package:dental_clinic/domain/logic/stages.dart';
 import 'package:dental_clinic/domain/usecases/clinic_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -165,6 +166,15 @@ void main() {
         final day = scheduleFrom(d, now: now);
         expect(scheduleStates(day, now: now),
             [ApptState.late, ApptState.noShow, ApptState.next, ApptState.upcoming, ApptState.cancelled, ApptState.done]);
+      });
+
+      test('timeline columns: overlapping items sit side by side, later ones reuse a free column', () {
+        final d = withBookings([
+          bk('a', '2026-06-15T10:00', minutes: 60),
+          bk('b', '2026-06-15T10:30'), // overlaps a -> second column
+          bk('c', '2026-06-15T11:00'), // a has ended -> column 0 again
+        ]);
+        expect(DayTimeline.columns(scheduleFrom(d, now: now)), [0, 1, 0]);
       });
 
       test('no-show count and JSON round trip; deleting the patient removes their bookings', () {

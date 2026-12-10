@@ -14,13 +14,16 @@ const kBookingReasons = ['كشف', 'استشارة', 'متابعة', 'تنظيف
 const kBookingMinutes = [15, 30, 45, 60, 90];
 
 /// Book a new appointment (a consultation, a check-up, a new patient...) or edit / cancel one.
-Future<void> showBookingSheet(BuildContext context, {String? bookingId, String? patientId, DateTime? day}) =>
-    showAppSheet(context, (_) => _BookingSheet(bookingId: bookingId, patientId: patientId, day: day));
+Future<void> showBookingSheet(BuildContext context, {String? bookingId, String? patientId, DateTime? day, DateTime? at}) =>
+    showAppSheet(context, (_) => _BookingSheet(bookingId: bookingId, patientId: patientId, day: day, at: at));
 
 class _BookingSheet extends ConsumerStatefulWidget {
-  const _BookingSheet({this.bookingId, this.patientId, this.day});
+  const _BookingSheet({this.bookingId, this.patientId, this.day, this.at});
   final String? bookingId, patientId;
   final DateTime? day;
+
+  /// Exact start (e.g. a tapped hour on the timeline); wins over [day].
+  final DateTime? at;
   @override
   ConsumerState<_BookingSheet> createState() => _BookingSheetState();
 }
@@ -48,10 +51,12 @@ class _BookingSheetState extends ConsumerState<_BookingSheet> {
     } else {
       _pid = widget.patientId;
       final now = DateTime.now();
-      final d = widget.day ?? now;
+      final d = widget.at ?? widget.day ?? now;
       final sameDay = ymd(d) == ymd(now);
       // today: the next full hour; another day: 9:00
-      _at = isoLocal(sameDay ? DateTime(now.year, now.month, now.day, now.hour + 1) : DateTime(d.year, d.month, d.day, 9));
+      _at = widget.at != null
+          ? isoLocal(widget.at!)
+          : isoLocal(sameDay ? DateTime(now.year, now.month, now.day, now.hour + 1) : DateTime(d.year, d.month, d.day, 9));
     }
   }
 
