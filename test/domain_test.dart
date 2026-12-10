@@ -3,6 +3,7 @@ import 'package:dental_clinic/core/l10n/l10n.dart';
 import 'package:dental_clinic/core/utils/dates.dart';
 import 'package:dental_clinic/data/seed/demo_seed.dart';
 import 'package:dental_clinic/domain/entities/dental_case.dart';
+import 'package:dental_clinic/domain/logic/appointments.dart';
 import 'package:dental_clinic/domain/logic/finance.dart';
 import 'package:dental_clinic/domain/logic/stages.dart';
 import 'package:dental_clinic/domain/usecases/clinic_rules.dart';
@@ -78,6 +79,22 @@ void main() {
       expect(started.isPlanned, isFalse);
       expect(started.status, CaseStatus.active);
       expect(remainingOf(started), 500);
+    });
+
+    test('appointment states: late, next, upcoming, and done once a later session exists', () {
+      final base = DateTime(2026, 6, 15, 12);
+      Appointment ap(String id, DateTime at, {List<Session> extra = const []}) {
+        final s = Session(id: id, date: ymd(DateTime(2026, 6, 1)), next: '${ymd(at)}T${at.hour.toString().padLeft(2, '0')}:00');
+        final c = DentalCase(id: 'cx$id', patientId: 'p', type: CaseTypes.scaling, createdAt: 0, sessions: [s, ...extra]);
+        return Appointment(at, c, null, s);
+      }
+      final list = [
+        ap('a', DateTime(2026, 6, 15, 9)), // passed, no visit -> late
+        ap('b', DateTime(2026, 6, 15, 10), extra: [Session(id: 'v', date: '2026-06-15')]), // visited -> done
+        ap('c', DateTime(2026, 6, 15, 14)), // first still to come -> next
+        ap('d', DateTime(2026, 6, 15, 16)), // -> upcoming
+      ];
+      expect(appointmentStates(list, now: base), [ApptState.late, ApptState.done, ApptState.next, ApptState.upcoming]);
     });
 
     test('renaming a clinic renames it on cases, patients and shares', () {

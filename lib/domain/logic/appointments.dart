@@ -55,3 +55,28 @@ String waNumber(String phone) {
   }
   return d;
 }
+
+enum ApptState { upcoming, next, late, done }
+
+/// State of an appointment on the day list: `done` when a later session on/after that day exists,
+/// `late` when its time has passed without a visit, `next` for the first one still to come.
+/// [list] must be the day's appointments in time order.
+List<ApptState> appointmentStates(List<Appointment> list, {DateTime? now}) {
+  final t = now ?? DateTime.now();
+  var nextGiven = false;
+  return [
+    for (final a in list)
+      () {
+        final day = ymd(a.at);
+        final i = a.c.sessions.indexWhere((x) => x.id == a.session.id);
+        final visited = i >= 0 && a.c.sessions.skip(i + 1).any((x) => x.date.compareTo(day) >= 0);
+        if (visited) return ApptState.done;
+        if (a.at.isBefore(t)) return ApptState.late;
+        if (!nextGiven) {
+          nextGiven = true;
+          return ApptState.next;
+        }
+        return ApptState.upcoming;
+      }(),
+  ];
+}

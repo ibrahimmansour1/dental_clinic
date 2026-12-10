@@ -134,7 +134,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       if (dayItems.isEmpty)
         EmptyBox(l.t('مفيش مواعيد في اليوم ده. أي ميعاد تحطه في آخر جلسة بيظهر هنا.'))
       else
-        Col(gap: 10, children: [for (final it in dayItems) _ApptCard(it)]),
+        Builder(builder: (_) {
+          final states = appointmentStates(dayItems);
+          return Col(gap: 10, children: [for (var i = 0; i < dayItems.length; i++) _ApptCard(dayItems[i], states[i])]);
+        }),
       if (debtors.isNotEmpty)
         AppCard(title: l.t('المتبقي عند المرضى'), children: [
           Col(gap: 10, children: [
@@ -163,8 +166,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 }
 
 class _ApptCard extends ConsumerWidget {
-  const _ApptCard(this.it);
+  const _ApptCard(this.it, this.state);
   final Appointment it;
+  final ApptState state;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -207,6 +211,9 @@ class _ApptCard extends ConsumerWidget {
                       style: TextStyle(fontSize: 13, color: c.muted),
                     ),
                     Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                      if (state == ApptState.next) Pill(l.t('التالي'), kind: PillKind.ok),
+                      if (state == ApptState.late) Pill(l.t('فات ميعاده'), kind: PillKind.warn),
+                      if (state == ApptState.done) Pill(l.t('تمت الزيارة'), kind: PillKind.ok),
                       CaseStageBadge(si),
                       if (rem > 0) Pill(l.owesX(l.money(rem)), kind: PillKind.warn),
                       if (p != null && p.impression.tags.isNotEmpty) impressionTags(p, l, max: 1),
@@ -217,6 +224,7 @@ class _ApptCard extends ConsumerWidget {
             ),
           ),
         ),
+        if (state != ApptState.done)
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
           child: Btn(l.t('ابدأ الزيارة'),

@@ -282,6 +282,8 @@ void main() {
 
   testWidgets('05b today: start visit opens the visit sheet', (tt) async {
     await launch(tt);
+    expect(find.text(t('التالي')).evaluate().length + find.text(t('فات ميعاده')).evaluate().length, greaterThan(0),
+        reason: 'today list marks appointments as next or overdue');
     await tapFinder(tt, find.text(t('ابدأ الزيارة')));
     see(t('ملاحظات الجلسة'));
     see(t('حفظ الجلسة'), why: 'visit sheet is open straight from Today');
